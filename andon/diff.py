@@ -6,7 +6,8 @@ import os
 import re
 import subprocess
 import tokenize
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from difflib import SequenceMatcher
 from pathlib import Path
 
 from andon.models import Hunk
@@ -61,6 +62,50 @@ def _paths(output: bytes) -> list[str]:
 class DiffScope:
     hunks: list[Hunk]
     deleted: list[str]
+    replacements: list[str] = field(default_factory=list)
+
+
+def _old_line_groups(
+    name: str, start: int, old: list[bytes], new: list[bytes]
+) -> tuple[list[str], list[str]]:
+    """Pair strongly similar lines, leaving ambiguous old lines as deletions.
+
+    Similarity cannot prove statements have the same role, and a complete
+    rewrite may therefore be reported as a deletion.
+    """
+    # Preserve the established single-line replacement and stub implementation
+    # cases. Mixed blocks still require a similarity match for each old line.
+    if len(old) == 1 and (len(new) == 1 or (
+        new and old[0].lstrip().startswith(b"raise NotImplementedError")
+    )):
+        return [], [f"{name}:{start}-{start}"]
+    candidates = []
+    for i, before in enumerate(old):
+        for j, after in enumerate(new):
+            ratio = SequenceMatcher(None, before.strip(), after.strip(), autojunk=False).ratio()
+            if ratio >= 0.75:
+                candidates.append((ratio, i, j))
+    paired_old: set[int] = set()
+    paired_new: set[int] = set()
+    for _, i, j in sorted(candidates, key=lambda item: (-item[0], item[1], item[2])):
+        if i not in paired_old and j not in paired_new:
+            paired_old.add(i)
+            paired_new.add(j)
+
+    def ranges(indices: list[int]) -> list[str]:
+        result: list[tuple[int, int]] = []
+        for index in indices:
+            line = start + index
+            if result and line == result[-1][1] + 1:
+                result[-1] = (result[-1][0], line)
+            else:
+                result.append((line, line))
+        return [f"{name}:{first}-{last}" for first, last in result]
+
+    return (
+        ranges([i for i in range(len(old)) if i not in paired_old]),
+        ranges(sorted(paired_old)),
+    )
 
 
 def _read_scope(repo: Path, base: str) -> DiffScope:
@@ -77,6 +122,7 @@ def _read_scope(repo: Path, base: str) -> DiffScope:
         _git(repo, "diff", *options, "--diff-filter=D", "--name-only", "-z", ref, "--", ".")
     )
     hunks = []
+    replacements = []
     for name in sorted(set(tracked) | untracked):
         try:
             path = source_file(repo, name)
@@ -89,13 +135,17 @@ def _read_scope(repo: Path, base: str) -> DiffScope:
                 hunks.append(Hunk(file=name, start=1, end=len(lines), text=source))
             continue
         patch = _git(repo, "diff", *options, "--no-color", "--unified=0", ref, "--", name)
-        for match in _RANGE.finditer(patch):
+        matches = list(_RANGE.finditer(patch))
+        for index, match in enumerate(matches):
             start = int(match[3])
             count = int(match[4] or 1)
-            old_count = int(match[2] or 1)
-            if old_count > count:
-                old_start = int(match[1])
-                deleted.append(f"{name}:{old_start}-{old_start + old_count - 1}")
+            end = matches[index + 1].start() if index + 1 < len(matches) else len(patch)
+            body = patch[match.end():end].splitlines()
+            old = [line[1:] for line in body if line.startswith(b"-")]
+            new = [line[1:] for line in body if line.startswith(b"+")]
+            removed, replaced = _old_line_groups(name, int(match[1]), old, new)
+            deleted.extend(removed)
+            replacements.extend(replaced)
             if count:
                 hunks.append(
                     Hunk(
@@ -105,7 +155,7 @@ def _read_scope(repo: Path, base: str) -> DiffScope:
                         text="".join(lines[start - 1 : start + count - 1]),
                     )
                 )
-    return DiffScope(hunks, deleted)
+    return DiffScope(hunks, deleted, replacements)
 
 
 async def read_scope(repo: Path, base: str) -> DiffScope:

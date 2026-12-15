@@ -74,3 +74,60 @@ async def test_scope_preserves_deleted_file_and_old_side_only_hunk(tmp_path):
     assert [(hunk.file, hunk.start, hunk.text) for hunk in scope.hunks] == [
         ("keep.py", 3, "d = 5\n"),
     ]
+
+
+async def test_mixed_hunks_pair_replacements_and_report_unpaired_deletions(tmp_path):
+    from andon.diff import DiffScope, read_scope
+
+    git(tmp_path, "init")
+    source = tmp_path / "module.py"
+    source.write_text(
+        "def calculate(value):\n"
+        "    validate_permission(value)\n"
+        "    result = value + 10\n"
+        "    audit_transaction(value)\n"
+        "    return result\n"
+        "\n"
+        "unchanged = True\n"
+        "\n"
+        "setting = 100\n"
+    )
+    git(tmp_path, "add", ".")
+    git(tmp_path, "-c", "user.name=Tests", "-c", "user.email=tests@example.test",
+        "commit", "-m", "base")
+    source.write_text(
+        "def calculate(value):\n"
+        "    result = value + 20\n"
+        "    added = True\n"
+        "    return result\n"
+        "\n"
+        "unchanged = True\n"
+        "\n"
+        "setting = 200\n"
+    )
+    scope = await read_scope(tmp_path, "HEAD")
+    assert scope.deleted == ["module.py:2-2", "module.py:4-4"]
+    assert scope.replacements == ["module.py:3-3", "module.py:9-9"]
+    assert [(h.start, h.end, h.text) for h in scope.hunks] == [
+        (2, 3, "    result = value + 20\n    added = True\n"),
+        (8, 8, "setting = 200\n"),
+    ]
+    assert DiffScope([], []).replacements == []
+
+
+async def test_rename_is_scoped_as_deletion_and_addition(tmp_path):
+    from andon.diff import read_scope
+
+    git(tmp_path, "init")
+    target = tmp_path / "target"
+    target.mkdir()
+    (target / "old.py").write_text("value = 1\n")
+    git(tmp_path, "add", ".")
+    git(tmp_path, "-c", "user.name=Tests", "-c", "user.email=tests@example.test",
+        "commit", "-m", "base")
+    (target / "old.py").rename(target / "new.py")
+    git(tmp_path, "add", "-A")
+    scope = await read_scope(target, "HEAD")
+    assert scope.deleted == ["old.py"]
+    assert scope.replacements == []
+    assert [(h.file, h.text) for h in scope.hunks] == [("new.py", "value = 1\n")]

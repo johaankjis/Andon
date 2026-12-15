@@ -12,6 +12,8 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from time import sleep
 
+from andon.diff import source_file
+
 ROOT = Path(__file__).resolve().parents[1]
 DEMO = ROOT / "demo" / "checkout"
 TASK = "Add partial refunds capped at the remaining refundable amount."
@@ -19,7 +21,7 @@ TASK = "Add partial refunds capped at the remaining refundable amount."
 
 def git(repo: Path, *args: str) -> None:
     subprocess.run(
-        ["git", "-C", str(repo), *args],
+        ["git", "-c", f"core.hooksPath={os.devnull}", "-C", str(repo), *args],
         check=True,
         stdout=subprocess.DEVNULL,
     )
@@ -31,9 +33,9 @@ def prepare(repo: Path) -> None:
         repo,
         ignore=shutil.ignore_patterns("__pycache__", ".pytest_cache", ".coverage*"),
     )
-    refunds = repo / "checkout" / "refunds.py"
+    refunds = source_file(repo, "checkout/refunds.py")
     current = refunds.read_bytes()
-    refunds.write_bytes((repo / "scenarios" / "refunds_base.py").read_bytes())
+    refunds.write_bytes(source_file(repo, "scenarios/refunds_base.py").read_bytes())
     git(repo, "init", "--quiet", "--initial-branch=demo")
     git(repo, "add", ".")
     git(
@@ -131,8 +133,11 @@ def main() -> None:
             prepare(repo)
             stopped = demo_run(repo, args.output, "cord", 1)
             print("Applying the demonstration test-only rework.", flush=True)
-            source = repo / "scenarios" / "refund_rework.py"
-            shutil.copyfile(source, repo / "tests" / "test_refund_rework.py")
+            source = source_file(repo, "scenarios/refund_rework.py")
+            destination = repo / "tests" / "test_refund_rework.py"
+            if destination.parent.is_symlink() or destination.is_symlink():
+                raise ValueError("The demo rework destination must be a regular checkout path")
+            shutil.copyfile(source, destination)
             shipped = demo_run(repo, args.output, "pass", 0)
         if args.record:
             args.record.mkdir(parents=True, exist_ok=True)

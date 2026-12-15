@@ -10,6 +10,7 @@ from tempfile import NamedTemporaryFile
 from time import perf_counter
 from uuid import uuid4
 
+from andon import sandbox
 from andon.config import Settings
 from andon.coverage_map import collect_coverage
 from andon.diff import read_scope, source_lines
@@ -161,6 +162,7 @@ async def run_inspection(
     async def stage(name: str) -> None:
         await emit("ticket.stage", {"ticket_id": run_id, "stage": name})
 
+    interrupted = False
     await stage("intake")
     try:
         if diff_error is not None:
@@ -178,6 +180,11 @@ async def run_inspection(
                 result.message = "No changed Python lines were available to inspect."
         else:
             await stage("inspection")
+            if settings.inference_mode == "live":
+                ready = getattr(sandbox, "sandbox_ready", None)
+                if ready is None:
+                    raise RuntimeError("No isolated live mutation executor is installed.")
+                await ready(settings)
             began = perf_counter()
             coverage = await collect_coverage(repo, hunks, settings)
             phases["coverage"] = (perf_counter() - began) * 1000
@@ -241,6 +248,10 @@ async def run_inspection(
                     result.message = "Changed executable statements lack evaluated mutations."
                 else:
                     result.verdict = Verdict.PASS
+    except asyncio.CancelledError:
+        interrupted = True
+        result.verdict = Verdict.UNVERIFIED
+        result.message = "Inspection interrupted before verification completed."
     except (OSError, RuntimeError, ValueError, subprocess.SubprocessError) as exc:
         result.verdict = Verdict.UNVERIFIED
         result.message = str(exc)
@@ -274,4 +285,6 @@ async def run_inspection(
             "path_json": str(receipt_json.relative_to(settings.data_dir)),
         },
     )
+    if interrupted:
+        raise asyncio.CancelledError
     return result, md

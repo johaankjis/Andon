@@ -142,6 +142,9 @@ async def run_inspection(
             for line in scope.deleted
             if line.endswith(".py") or line.rpartition(":")[0].endswith(".py")
         ]
+        result.replacements = [
+            line for line in scope.replacements if line.rpartition(":")[0].endswith(".py")
+        ]
     except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as exc:
         diff_error = exc
         hunks = []
@@ -181,10 +184,8 @@ async def run_inspection(
         else:
             await stage("inspection")
             if settings.inference_mode == "live":
-                ready = getattr(sandbox, "sandbox_ready", None)
-                if ready is None:
-                    raise RuntimeError("No isolated live mutation executor is installed.")
-                await ready(settings)
+                image = await sandbox.sandbox_ready(settings)
+                settings = settings.model_copy(update={"sandbox_image": image})
             began = perf_counter()
             coverage = await collect_coverage(repo, hunks, settings)
             phases["coverage"] = (perf_counter() - began) * 1000
@@ -275,6 +276,7 @@ async def run_inspection(
             "uncovered": result.uncovered,
             "unmutated": result.unmutated,
             "deleted": result.deleted,
+            "replacements": result.replacements,
             "message": result.message,
         },
     )

@@ -75,16 +75,21 @@ def _old_line_groups(
     """
     # Preserve the established single-line replacement and stub implementation
     # cases. Mixed blocks still require a similarity match for each old line.
-    if len(old) == 1 and (len(new) == 1 or (
-        new and old[0].lstrip().startswith(b"raise NotImplementedError")
-    )):
+    if len(old) == 1 and (
+        len(new) == 1 or (new and old[0].lstrip().startswith(b"raise NotImplementedError"))
+    ):
         return [], [f"{name}:{start}-{start}"]
     candidates = []
+    # Large rewrites are conservatively reported without quadratic comparisons.
+    if len(old) * len(new) > 4096 or any(len(line) > 2048 for line in (*old, *new)):
+        return [f"{name}:{start}-{start + len(old) - 1}"] if old else [], []
     for i, before in enumerate(old):
         for j, after in enumerate(new):
-            ratio = SequenceMatcher(None, before.strip(), after.strip(), autojunk=False).ratio()
-            if ratio >= 0.75:
-                candidates.append((ratio, i, j))
+            matcher = SequenceMatcher(None, before.strip(), after.strip(), autojunk=False)
+            if matcher.real_quick_ratio() >= 0.75 and matcher.quick_ratio() >= 0.75:
+                ratio = matcher.ratio()
+                if ratio >= 0.75:
+                    candidates.append((ratio, i, j))
     paired_old: set[int] = set()
     paired_new: set[int] = set()
     for _, i, j in sorted(candidates, key=lambda item: (-item[0], item[1], item[2])):
@@ -140,7 +145,7 @@ def _read_scope(repo: Path, base: str) -> DiffScope:
             start = int(match[3])
             count = int(match[4] or 1)
             end = matches[index + 1].start() if index + 1 < len(matches) else len(patch)
-            body = patch[match.end():end].splitlines()
+            body = patch[match.end() : end].splitlines()
             old = [line[1:] for line in body if line.startswith(b"-")]
             new = [line[1:] for line in body if line.startswith(b"+")]
             removed, replaced = _old_line_groups(name, int(match[1]), old, new)

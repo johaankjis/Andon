@@ -118,5 +118,6 @@ class InspectionResult(BaseModel):
     uncovered: list[str] = Field(default_factory=list)
     unmutated: list[str] = Field(default_factory=list)
     deleted: list[str] = Field(default_factory=list)
+    replacements: list[str] = Field(default_factory=list)
     message: str = ""
     round: int = 0

@@ -59,3 +59,16 @@ async def test_no_tests_produces_failed_baseline(tmp_path, monkeypatch):
     result = await coverage_map.collect_coverage(repo, [], Settings(data_dir=tmp_path / "data"))
     assert not result.ok
     assert "no tests" in result.message
+
+
+def test_live_snapshots_omit_common_credential_locations(tmp_path):
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    (repo / "code.py").write_text("value = 5\n")
+    (repo / ".ssh").mkdir()
+    (repo / ".ssh" / "key").write_text("fixture")
+    (repo / "fixture.pem").write_text("fixture")
+    (repo / "credentials.json").write_text("{}")
+    source = tmp_path / "snapshot"
+    sandbox.snapshot(repo, source, live=True)
+    assert sorted(item.name for item in source.iterdir()) == ["code.py"]

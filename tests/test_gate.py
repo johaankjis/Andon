@@ -178,3 +178,61 @@ async def test_gate_needs_mutations_for_changed_statements_and_reports_deletions
     result, _ = await gate.run_inspection(tmp_path, "HEAD", "fixture", settings)
     assert result.verdict == Verdict.UNVERIFIED
     assert result.deleted == ["old.py:2-3"]
+
+
+async def test_interruption_writes_unverified_receipt(tmp_path, monkeypatch):
+    import asyncio
+
+    import pytest
+
+    from andon import gate
+    from andon.config import Settings
+    from andon.diff import DiffScope
+    from andon.models import Hunk
+
+    entered = asyncio.Event()
+
+    async def scope(*_args):
+        return DiffScope([Hunk(file="x.py", start=1, end=1, text="amount = 2\n")], [])
+
+    async def coverage(*_args):
+        entered.set()
+        await asyncio.Event().wait()
+
+    monkeypatch.setattr(gate, "read_scope", scope)
+    monkeypatch.setattr(gate, "collect_coverage", coverage)
+    settings = Settings(data_dir=tmp_path)
+    inspection = asyncio.create_task(gate.run_inspection(tmp_path, "HEAD", "fixture", settings))
+    await asyncio.wait_for(entered.wait(), 2)
+    inspection.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await inspection
+    receipt = json.loads(next((tmp_path / "receipts").glob("*.json")).read_text())
+    assert receipt["verdict"] == "unverified"
+    assert "interrupted" in receipt["message"]
+
+
+async def test_live_sandbox_preflight_blocks_coverage_and_inference(tmp_path, monkeypatch):
+    from andon import gate
+    from andon.config import Settings
+    from andon.diff import DiffScope
+    from andon.models import Hunk, Verdict
+
+    async def scope(*_args):
+        return DiffScope([Hunk(file="x.py", start=1, end=1, text="amount = 2\n")], [])
+
+    async def unavailable(_settings):
+        raise RuntimeError("The test sandbox is unavailable")
+
+    async def unexpected(*_args, **_kwargs):
+        raise AssertionError("Coverage and inference must await sandbox readiness")
+
+    monkeypatch.setattr(gate, "read_scope", scope)
+    monkeypatch.setattr(gate.sandbox, "sandbox_ready", unavailable)
+    monkeypatch.setattr(gate, "collect_coverage", unexpected)
+    monkeypatch.setattr(gate, "inspect_swarm", unexpected)
+    settings = Settings(data_dir=tmp_path, inference_mode="live")
+    result, _ = await gate.run_inspection(tmp_path, "HEAD", "fixture", settings)
+    assert result.verdict == Verdict.UNVERIFIED
+    assert result.metrics.model_calls == 0
+    assert "sandbox is unavailable" in result.message

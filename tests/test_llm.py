@@ -50,3 +50,24 @@ async def test_missing_credentials():
     with pytest.raises(InferenceError, match="FIREWORKS_API_KEY"):
         async with Fireworks(Settings(fireworks_api_key=None)):
             pytest.fail("entered client without key")
+
+
+@pytest.mark.asyncio
+async def test_missing_usage_keeps_run_cost_unavailable():
+    calls = 0
+
+    def route(_request):
+        nonlocal calls
+        calls += 1
+        body = {"choices": [{"message": {"content": '{"key":"fixture"}'}}]}
+        if calls == 1:
+            body["usage"] = {"prompt_tokens": 20, "completion_tokens": 10}
+        return httpx.Response(200, json=body)
+
+    settings = Settings(fireworks_api_key="fixture", price_in_per_m=2, price_out_per_m=3)
+    async with Fireworks(settings, transport=httpx.MockTransport(route)) as client:
+        await client.complete("fixture-model", "test", ResponseBody)
+        assert client.metrics.cost_usd is not None
+        await client.complete("fixture-model", "test", ResponseBody)
+        assert client.metrics.model_calls == 2
+        assert client.metrics.cost_usd is None

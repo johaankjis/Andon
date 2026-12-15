@@ -56,6 +56,9 @@ def _markdown(result: InspectionResult) -> str:
     if result.deleted:
         lines.extend(["", "## Deletions requiring review", ""])
         lines.extend(f"- {line}" for line in result.deleted)
+    if result.replacements:
+        lines.extend(["", "## Replaced lines in the base revision", ""])
+        lines.extend(f"- {line}" for line in result.replacements)
     return "\n".join(lines) + "\n"
 
 

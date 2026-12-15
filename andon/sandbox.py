@@ -132,8 +132,8 @@ async def _complete(operation: Coroutine[object, object, _T]) -> _T:
         raise
 
 
-async def snapshot_workspace(repo: Path, target: Path) -> str:
-    return await _complete(asyncio.to_thread(snapshot, repo, target))
+async def snapshot_workspace(repo: Path, target: Path, *, live: bool = False) -> str:
+    return await _complete(asyncio.to_thread(snapshot, repo, target, live=live))
 
 
 def _patched_source(repo: Path, mutant: Mutant) -> tuple[str, str]:
@@ -179,8 +179,26 @@ def validate_mutant(repo: Path, hunks: list[Hunk], mutant: Mutant) -> str:
     raise ValueError("Mutation is outside the changed hunk or the hunk is stale")
 
 
-def snapshot(repo: Path, target: Path) -> str:
+def snapshot(repo: Path, target: Path, *, live: bool = False) -> str:
     """Copy regular files and compute the SHA-256 of their sorted path/digest manifest."""
+    credentials = {
+        ".aws",
+        ".azure",
+        ".config",
+        ".docker",
+        ".git-credentials",
+        ".gnupg",
+        ".kube",
+        ".netrc",
+        ".npmrc",
+        ".pypirc",
+        ".ssh",
+        "credentials.json",
+        "service-account.json",
+        "id_rsa",
+        "id_ed25519",
+    }
+    sensitive_suffixes = {".key", ".pem", ".p12", ".pfx"}
     manifest: dict[str, str] = {}
     total_size = entries = 0
 
@@ -195,6 +213,7 @@ def snapshot(repo: Path, target: Path) -> str:
                 name in _IGNORED
                 or name.startswith((".env", ".coverage"))
                 or entry.suffix in {".pyc", ".pyo"}
+                or (live and (name in credentials or entry.suffix.lower() in sensitive_suffixes))
             ):
                 continue
             entries += 1
@@ -545,8 +564,8 @@ async def _run_container(
         await _complete(_remove_container(docker, name))
 
 
-async def sandbox_ready(settings: Settings) -> None:
-    """Raise RuntimeError if the configured local executor cannot start isolated pytest."""
+async def sandbox_ready(settings: Settings) -> str:
+    """Verify isolated pytest and return the locally resolved immutable image ID."""
     try:
         with TemporaryDirectory(prefix="andon-docker-check-") as directory:
             workspace = Path(directory).resolve()
@@ -573,6 +592,7 @@ async def sandbox_ready(settings: Settings) -> None:
                     f"Sandbox readiness probe could not import pytest/pytest-cov or read its "
                     f"snapshot (exit {code})"
                 )
+            return docker.image
     except OSError as exc:
         raise RuntimeError(f"Could not prepare the Docker readiness check: {exc.strerror}") from exc
 
@@ -778,6 +798,7 @@ async def evaluate_mutant(
     settings: Settings,
     *,
     reviewed: bool = False,
+    expected_digest: str | None = None,
     timings: dict[str, float] | None = None,
 ) -> Mutant:
     started = perf_counter()
@@ -790,9 +811,11 @@ async def evaluate_mutant(
                 workspace = Path(directory).resolve()
                 source = workspace / "source"
                 copying = perf_counter()
-                digest = await snapshot_workspace(Path(repo).resolve(), source)
+                digest = await snapshot_workspace(Path(repo).resolve(), source, live=live)
                 if timings is not None:
                     timings["sandbox_initialization"] = (perf_counter() - copying) * 1000
+                if expected_digest is not None and digest != expected_digest:
+                    raise RuntimeError("The checkout changed after baseline coverage")
                 if live or (trusted_demo(digest) and _catalog_match(source, mutant)):
                     expected, encoding = _patched_source(source, mutant)
                     if expected == patched:
@@ -815,7 +838,8 @@ async def evaluate_mutant(
                             status = MutantStatus.KILLED if result.failed else MutantStatus.SURVIVED
                             killed_by = [node for node in selected if node in result.failed]
         except (OSError, RuntimeError, ValueError, SyntaxError, subprocess.SubprocessError):
-            pass
+            if live and expected_digest is not None:
+                raise
     return mutant.model_copy(
         update={
             "status": status,

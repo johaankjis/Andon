@@ -30,6 +30,7 @@ class CoverageResult:
     message: str = ""
     timings: dict[str, float] = field(default_factory=dict, compare=False)
     reviewed_catalog: bytes | None = field(default=None, compare=False, repr=False)
+    snapshot_digest: str | None = field(default=None, compare=False)
     statement_by_line: dict[tuple[str, int], int] = field(default_factory=dict, compare=False)
 
 
@@ -171,7 +172,7 @@ async def collect_coverage(repo: Path, hunks: list[Hunk], settings: Settings) ->
             workspace = Path(directory).resolve()
             source = workspace / "source"
             copying = perf_counter()
-            digest = await snapshot_workspace(Path(repo).resolve(), source)
+            digest = await snapshot_workspace(Path(repo).resolve(), source, live=live)
             timings["baseline_sandbox_initialization"] = (perf_counter() - copying) * 1000
             catalog_path = source / "mutation_catalog.json"
             catalog = (
@@ -226,6 +227,7 @@ async def collect_coverage(repo: Path, hunks: list[Hunk], settings: Settings) ->
             result = measured.result()
             result.timings = timings
             result.reviewed_catalog = catalog
+            result.snapshot_digest = digest
             result.statement_by_line = {
                 (file, line): changed[file][line][1] for file, line in result.tests_by_line
             }

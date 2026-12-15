@@ -23,6 +23,7 @@ class Fireworks:
         self.metrics = Metrics()
         self.latency_ms = 0.0
         self._inflight = 0
+        self._usage_complete = True
         self._slots = asyncio.Semaphore(settings.max_inflight)
 
     async def __aenter__(self):
@@ -93,17 +94,23 @@ class Fireworks:
             KeyError,
             IndexError,
         ) as exc:
+            self._usage_complete = False
+            self.metrics.cost_usd = None
             raise InferenceError("Fireworks request failed or produced invalid JSON") from exc
         raise InferenceError("Fireworks request failed")
 
     def _usage(self, usage: object) -> None:
-        if not isinstance(usage, dict):
-            return
-        for field in ("prompt_tokens", "completion_tokens"):
-            value = usage.get(field)
-            if isinstance(value, int) and not isinstance(value, bool) and value >= 0:
+        fields = ("prompt_tokens", "completion_tokens")
+        values = usage if isinstance(usage, dict) else {}
+        for field in fields:
+            value = values.get(field)
+            if type(value) is int and value >= 0:
                 setattr(self.metrics, field, (getattr(self.metrics, field) or 0) + value)
+            else:
+                self._usage_complete = False
         prices = self.settings.price_in_per_m, self.settings.price_out_per_m
         tokens = self.metrics.prompt_tokens, self.metrics.completion_tokens
-        if all(value is not None for value in (*prices, *tokens)):
+        if self._usage_complete and all(value is not None for value in (*prices, *tokens)):
             self.metrics.cost_usd = (tokens[0] * prices[0] + tokens[1] * prices[1]) / 1_000_000
+        else:
+            self.metrics.cost_usd = None

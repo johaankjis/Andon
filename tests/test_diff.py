@@ -93,8 +93,16 @@ async def test_mixed_hunks_pair_replacements_and_report_unpaired_deletions(tmp_p
         "setting = 100\n"
     )
     git(tmp_path, "add", ".")
-    git(tmp_path, "-c", "user.name=Tests", "-c", "user.email=tests@example.test",
-        "commit", "-m", "base")
+    git(
+        tmp_path,
+        "-c",
+        "user.name=Tests",
+        "-c",
+        "user.email=tests@example.test",
+        "commit",
+        "-m",
+        "base",
+    )
     source.write_text(
         "def calculate(value):\n"
         "    result = value + 20\n"
@@ -123,8 +131,16 @@ async def test_rename_is_scoped_as_deletion_and_addition(tmp_path):
     target.mkdir()
     (target / "old.py").write_text("value = 1\n")
     git(tmp_path, "add", ".")
-    git(tmp_path, "-c", "user.name=Tests", "-c", "user.email=tests@example.test",
-        "commit", "-m", "base")
+    git(
+        tmp_path,
+        "-c",
+        "user.name=Tests",
+        "-c",
+        "user.email=tests@example.test",
+        "commit",
+        "-m",
+        "base",
+    )
     (target / "old.py").rename(target / "new.py")
     git(tmp_path, "add", "-A")
     scope = await read_scope(target, "HEAD")

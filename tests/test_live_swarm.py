@@ -93,7 +93,9 @@ async def test_live_generation_and_crossover_from_mocked_fireworks(tmp_path, mon
             },
         )
 
-    async def evaluate(_repo, mutant, patched, _tests, _settings, *, reviewed, timings):
+    async def evaluate(
+        _repo, mutant, patched, _tests, _settings, *, reviewed, timings, expected_digest
+    ):
         assert reviewed is False
         assert target.read_text() == SOURCE
         evaluated.append(patched)

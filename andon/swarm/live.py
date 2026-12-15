@@ -313,6 +313,7 @@ async def inspect_live(
                             settings,
                             reviewed=False,
                             timings=stage_metrics,
+                            expected_digest=coverage.snapshot_digest,
                         )
                     finally:
                         test_active -= 1
@@ -330,8 +331,10 @@ async def inspect_live(
             except ValueError:
                 await emit("mutant.rejected", {"id": ident, "reason": "invalid"})
                 return None
-            except (InferenceError, OSError, RuntimeError):
-                await emit("mutant.rejected", {"id": ident, "reason": "invalid", "detail": "error"})
+            except (InferenceError, OSError, RuntimeError) as exc:
+                await emit(
+                    "mutant.rejected", {"id": ident, "reason": "invalid", "detail": str(exc)[:240]}
+                )
                 raise
 
         incomplete = []

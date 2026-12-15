@@ -49,3 +49,14 @@ T3 also created `t3/checkout-cents-mutation-catalog` for the OpenCode demo.
 
 Next: integrate execution and demo commits, review the runnable checkout snapshots,
 pin both exact SHA-256 digests, and run the integration test before recording logs.
+
+### Execution integration
+
+Codex completed on `t3/implement-worker-interfaces-e071ac2` at
+`56951962e25820fbc04b36e69416f255dab68880`, following `d1bb29d`. The manager
+integrated both commits as `56182bc` and `81c5429`. The active branch contains
+the backend, dashboard and gate. The manager verified 29 Python tests and 11
+frontend tests, including baseline failure, selected test outcomes, environment
+sanitization, SSE reconnect, and explicit recording labels. The dedicated mock
+demo test awaits the checkout worker. Exact fixture trust pins and recorded
+runtime events remain to be added. No live Fireworks requests have run.

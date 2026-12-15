@@ -1,0 +1,77 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    font-size: 16px;
+    background-color: #090b0e;
+    color: #e2e8f0;
+    color-scheme: dark;
+  }
+
+  body {
+    min-height: 100vh;
+    background-color: #090b0e;
+    background-image:
+      radial-gradient(
+        circle at 18% 0%,
+        rgba(245, 158, 11, 0.05),
+        transparent 36%
+      ),
+      radial-gradient(
+        circle at 85% 0%,
+        rgba(16, 185, 129, 0.04),
+        transparent 32%
+      ),
+      linear-gradient(
+        to bottom,
+        rgba(255, 255, 255, 0.015) 1px,
+        transparent 1px
+      ),
+      linear-gradient(to right, rgba(255, 255, 255, 0.015) 1px, transparent 1px);
+    background-size:
+      100% 100%,
+      100% 100%,
+      32px 32px,
+      32px 32px;
+  }
+}
+
+/* Enforce 1080p screen recording legibility: minimum 14px text everywhere */
+.floor-min-text {
+  font-size: 0.875rem;
+  line-height: 1.35rem;
+}
+
+.scent-row-transition {
+  transition:
+    background-color 300ms ease,
+    border-color 300ms ease,
+    box-shadow 300ms ease;
+}
+
+.scent-bar-transition {
+  transition:
+    width 300ms ease,
+    background-color 300ms ease;
+}
+
+/* Custom subtle industrial scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #0d1016;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #27303f;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #3a4659;
+}

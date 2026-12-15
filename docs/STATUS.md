@@ -85,3 +85,26 @@ exercise the generated data. 31 Python tests, 22 demo tests and 12 frontend
 tests passed alongside linting, type checking and the dashboard build. The
 one-command launcher passed the local HTTP and SSE smoke check with three
 generated runs and receipts.
+
+### Independent review and fixes
+
+The independent reviewer verified `6951aff7ec2b48fd2ed36306db18be9f8cdaaa30`.
+It reproduced the demo's ignored `ANDON_DATA_DIR` setting and identified
+static false-pass risks involving deleted Python code and changed statements
+without an evaluated mutation. Fix `008e14b` added conservative scope checks,
+receipt diagnostics, catalog coverage for the demo's error paths, and two
+regression tests. New mock recordings are in `e1d3ca67b83428ed56e095cf899c33f4453b6848`,
+the exact source and data snapshot sent to the second reviewer. The checkout
+still stops on seven survivors. Reinspection kills all fourteen evaluated
+mutations.
+
+### Handoff complete
+
+The second independent review verified exact clean HEAD
+`e1d3ca67b83428ed56e095cf899c33f4453b6848` and passed nine focused regressions.
+No P0 or P1 release blocker was confirmed. Mixed replacements that add at
+least as many lines as they remove can still obscure individual deletions.
+Final local checks passed 33 backend tests on Python 3.11 and 3.14, 22 demo
+tests, 12 frontend tests, lint, formatting, type checking, the production build,
+and npm audit. The final branch adds documentation to the reviewed source
+snapshot. Remaining work and setup are in `MORNING_HANDOFF.md`.

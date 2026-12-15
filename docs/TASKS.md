@@ -119,6 +119,10 @@ judgment and rework. Open-ended source generation is outside the verified path.
 - [x] T5 and T7 execution and event infrastructure, owned by the isolated Codex worker.
 - [x] T8 and T11 dashboard, owned by the isolated Antigravity worker.
 - [x] T4 fixture and demonstration service, owned by the isolated OpenCode worker.
-- [ ] T2 and T6 swarm and gate, owned by the manager while Claude Code authentication is unavailable.
+- [x] Fireworks transport and reviewed-catalog swarm and gate, implemented and mock-tested by the manager.
 - [x] Integration and generated mock recordings, owned by the manager.
-- [ ] Independent review and final handoff, owned by the manager.
+- [x] Independent review and final handoff, owned by the manager.
+
+
+2026-12-15. Both independent reviews completed. Scope regressions and the full
+mock loop passed on the re-reviewed integration snapshot.

@@ -7,7 +7,7 @@ inspection CLI, reviewed-fixture execution, an adaptive swarm, a Claude Code
 Stop-hook example, JSONL receipts and events, a FastAPI event server, and a
 React dashboard. The checkout demonstration and its generated recordings are
 verified through the stop, test-only rework, and passing reinspection. The
-weak tests missed seven of eleven evaluated mutations. The revised suite killed
+weak tests missed seven of thirteen evaluated mutations. The revised suite killed
 all seven on reinspection, including both the one-parent and two-parent variants.
 No remote changes or paid inference requests were made.
 
@@ -30,7 +30,8 @@ No remote changes or paid inference requests were made.
 
 ## How to run
 
-Install the dependencies from the repository root.
+Install the dependencies from the repository root on Linux with Python 3.11+
+and a supported Node release such as 22.12 or 24.
 
 ```bash
 uv sync --locked
@@ -90,7 +91,7 @@ npm --prefix dashboard audit --audit-level=moderate
 
 ## Verification and limits
 
-The manager verified 31 Python tests, 22 checkout and rework tests, and 12
+The manager verified 33 Python tests on Python 3.11 and 3.14, 22 checkout and rework tests, and 12
 dashboard tests. TypeScript checking, the production build, Ruff, Prettier, and
 npm audit passed. The direct CLI inspection against `demo-base` stopped with
 seven survivors. The generated frontend test checks the same event envelopes
@@ -106,24 +107,26 @@ green reworked baseline coverage cache.
 
 | Recording | Verdict | Evaluated | Killed | Survived | Wall time | First verdict |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
-| `mock-stopped.jsonl` | Cord | 11 | 4 | 7 | 1.329 s | 0.714 s |
-| `mock-shipped.jsonl` | Pass | 11 | 11 | 0 | 1.609 s | 0.799 s |
-| `mock-comparison.jsonl` | Pass | 11 | 11 | 0 | 1.141 s | 0.320 s |
+| `mock-stopped.jsonl` | Cord | 13 | 6 | 7 | 1.723 s | 0.715 s |
+| `mock-shipped.jsonl` | Pass | 14 | 14 | 0 | 1.922 s | 0.785 s |
+| `mock-comparison.jsonl` | Pass | 14 | 14 | 0 | 1.583 s | 0.319 s |
 
-Peak observed test concurrency was four. On the stopped recording, diff
-processing took 7.4 ms, baseline coverage took 438 ms, and generation
-orchestration took 881 ms. Across concurrent mutant workers, snapshot copying
-totaled 113 ms, Python process startup 17 ms, and selected pytest execution
-2,918 ms. Validation totaled 7 ms and event writes 50 ms. Worker measurements
+Peak observed test concurrency was 4. On the stopped recording, diff
+processing took 9 ms, baseline coverage took 434 ms, and generation
+orchestration took 1276 ms. Across concurrent mutant workers, snapshot copying
+totaled 119 ms, Python process startup 18 ms, and selected pytest execution
+3,303 ms. Validation totaled 9 ms and event writes 73 ms. Worker measurements
 overlap. Test execution accounted for more local work than copying or startup.
-The temporary workspaces reuse the installed environment.
+The temporary workspaces reuse the installed environment. Each recording attempted
+17 reviewed mutations across three waves.
 
 The host denies unprivileged namespaces and has no bubblewrap. The fallback
 executes only a reviewed fixture tree whose complete runnable content matches
 an approved SHA-256 digest. The live Fireworks path can rank reviewed
 business-logic candidates, judge equivalence and write rework text. The mock
 demo uses the same local test infrastructure. Real Fireworks requests, Nexus
-telemetry and Ultra-fast speed targets have not been measured.
+telemetry and Ultra-fast speed measurements remain pending. General-purpose
+model-generated mutation execution remains outside the implemented scope.
 
 ## Git and workers
 
@@ -140,8 +143,20 @@ telemetry and Ultra-fast speed targets have not been measured.
   <t3-thread://v2/214ef463-8ab8-4ced-aae2-db0dbf63011f/thread:delegated-task:command%3Amcp%3A2c99bb6d-3f19-474e-8188-581a2c14743d%3Adelegate-task%3Ae55cd774-632a-43ec-9212-52295ee305b8>
 - Local baseline tag `demo-base` at `f10765a35c5cf1a1399d4732911aaedc18d83680`.
 - Independent review requested on exact commit
-  `6951aff7ec2b48fd2ed36306db18be9f8cdaaa30` in a fresh Codex worktree.
-  Findings are pending.
+  `6951aff7ec2b48fd2ed36306db18be9f8cdaaa30` in a Codex `gpt-6.1-terra` worktree
+  on `t3/review-andon-commit`.
+  <t3-thread://v2/214ef463-8ab8-4ced-aae2-db0dbf63011f/thread:delegated-task:command%3Amcp%3Ab3fd77a3-d743-458b-8bed-be3113c74f08%3Adelegate-task%3Aa0ce7e30-da69-4d58-99a3-4bc48fc449b6>
+  The reviewer reproduced the demo's ignored output environment setting and
+  identified two static false-pass risks involving unmutated statements and
+  deleted lines. All three were addressed in `008e14b`, with regression tests.
+- Follow-up source and recording commit
+  `e1d3ca67b83428ed56e095cf899c33f4453b6848` is the latest independently
+  reviewed application commit. Codex `gpt-6.1-terra` verified the exact SHA on
+  `t3/review-andon-scope-fixes` and passed nine focused tests. It confirmed no
+  P0 or P1 release blocker in that review. One static limitation remains.
+  A mixed replacement hunk with equal or greater new line count can hide
+  individual deleted lines from the deletion report.
+  <t3-thread://v2/214ef463-8ab8-4ced-aae2-db0dbf63011f/thread:delegated-task:command%3Amcp%3Ab3fd77a3-d743-458b-8bed-be3113c74f08%3Adelegate-task%3Ae1468479-4631-40b0-a6c2-cb95a1d68bf1>
 
 ## Morning priorities
 

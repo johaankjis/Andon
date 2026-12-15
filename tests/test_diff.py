@@ -46,3 +46,31 @@ async def test_hunks_are_relative_to_subdirectory_with_staged_and_untracked_file
     ]
     with pytest.raises(ValueError):
         await read_hunks(target, "--help")
+
+
+async def test_scope_preserves_deleted_file_and_old_side_only_hunk(tmp_path):
+    from andon.diff import read_scope
+
+    git(tmp_path, "init")
+    kept = tmp_path / "keep.py"
+    removed = tmp_path / "remove.py"
+    kept.write_text("a = 1\nb = 2\nc = 3\nd = 4\n")
+    removed.write_text("removed = True\n")
+    git(tmp_path, "add", ".")
+    git(
+        tmp_path,
+        "-c",
+        "user.name=Tests",
+        "-c",
+        "user.email=tests@example.test",
+        "commit",
+        "-m",
+        "base",
+    )
+    kept.write_text("a = 1\nc = 3\nd = 5\n")
+    removed.unlink()
+    scope = await read_scope(tmp_path, "HEAD")
+    assert scope.deleted == ["remove.py", "keep.py:2-2"]
+    assert [(hunk.file, hunk.start, hunk.text) for hunk in scope.hunks] == [
+        ("keep.py", 3, "d = 5\n"),
+    ]

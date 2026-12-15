@@ -122,3 +122,59 @@ def test_gate_persists_round_and_escalates_with_a_survivor(tmp_path, monkeypatch
     assert {receipt["verdict"] for receipt in receipts} == {"cord", "escalate"}
     assert {receipt["round"] for receipt in receipts} == {1}
     assert source.read_text() == "def refund(cents):\n    return cents + 1\n"
+
+
+async def test_gate_needs_mutations_for_changed_statements_and_reports_deletions(
+    tmp_path,
+    monkeypatch,
+):
+    from andon import gate
+    from andon.config import Settings
+    from andon.coverage_map import CoverageResult
+    from andon.diff import DiffScope
+    from andon.models import Hunk, Metrics, Mutant, Verdict
+    from andon.swarm.engine import SwarmResult
+
+    lines = "    if cents > 1:\n        return cents\n"
+    mutant = Mutant(
+        id="m_1",
+        style="boundary",
+        generation=1,
+        file="x.py",
+        line_start=2,
+        line_end=3,
+        original=lines,
+        replacement=lines.replace("> 1", "> 2"),
+        rationale="Boundary",
+        status="killed",
+    )
+    hunks = [Hunk(file="x.py", start=2, end=3, text=lines)]
+    covered = CoverageResult(
+        ok=True,
+        statement_by_line={("x.py", 2): 2, ("x.py", 3): 3},
+    )
+
+    async def coverage(*_args):
+        return covered
+
+    async def swarm(*_args, **_kwargs):
+        return SwarmResult(mutants=[mutant], metrics=Metrics(valid=1, killed=1))
+
+    async def scope(*_args):
+        return DiffScope(hunks, deleted)
+
+    monkeypatch.setattr(gate, "collect_coverage", coverage)
+    monkeypatch.setattr(gate, "inspect_swarm", swarm)
+    monkeypatch.setattr(gate, "read_scope", scope)
+
+    deleted = []
+    settings = Settings(data_dir=tmp_path)
+    result, _ = await gate.run_inspection(tmp_path, "HEAD", "fixture", settings)
+    assert result.verdict == Verdict.UNVERIFIED
+    assert result.unmutated == ["x.py:3"]
+
+    deleted.append("old.py:2-3")
+    covered.statement_by_line.pop(("x.py", 3))
+    result, _ = await gate.run_inspection(tmp_path, "HEAD", "fixture", settings)
+    assert result.verdict == Verdict.UNVERIFIED
+    assert result.deleted == ["old.py:2-3"]

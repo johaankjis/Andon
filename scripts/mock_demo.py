@@ -138,7 +138,9 @@ def serve_demo(output: Path, stack: ExitStack) -> tuple[subprocess.Popen, subpro
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--output", type=Path, default=ROOT / ".andon")
+    parser.add_argument(
+        "--output", type=Path, default=Path(os.getenv("ANDON_DATA_DIR", ROOT / ".andon"))
+    )
     parser.add_argument("--record", type=Path, help="Copy generated JSONL files to this directory")
     parser.add_argument("--serve", action="store_true", help="Keep the local dashboard open")
     parser.add_argument("--compare", action="store_true", help="Add a mock --no-ultra run")

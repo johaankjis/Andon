@@ -247,7 +247,11 @@ async def inspect_swarm(
                     return mutant.model_copy(update={"status": MutantStatus.EQUIVALENT})
                 tests = covering_tests(coverage, mutant)
                 if not tests:
-                    return mutant.model_copy(update={"status": MutantStatus.ERROR})
+                    await emit(
+                        "mutant.rejected",
+                        {"id": mutant.id, "reason": "invalid", "detail": "uncovered"},
+                    )
+                    return mutant.model_copy(update={"status": MutantStatus.INVALID})
                 async with test_slots:
                     active_test_workers += 1
                     state.metrics.max_concurrency = max(

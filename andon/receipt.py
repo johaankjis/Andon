@@ -50,6 +50,12 @@ def _markdown(result: InspectionResult) -> str:
     if result.uncovered:
         lines.extend(["", "## Uncovered lines", ""])
         lines.extend(f"- {line}" for line in result.uncovered)
+    if result.unmutated:
+        lines.extend(["", "## Changed statements without evaluated mutations", ""])
+        lines.extend(f"- {line}" for line in result.unmutated)
+    if result.deleted:
+        lines.extend(["", "## Deletions requiring review", ""])
+        lines.extend(f"- {line}" for line in result.deleted)
     return "\n".join(lines) + "\n"
 
 

@@ -45,3 +45,11 @@ supply one via `ANDON_RECHECK_RECEIPT`. The swarm schedules matching reviewed
 survivors even if their original parents would no longer survive. Rework
 text remains deduplicated by changed range and specialist style. Receipts
 retain every surviving mutation so the next run can test each one.
+
+## D9, 2026-12-15. Report gaps in the evaluated scope
+
+An inspection without survivors now requires an evaluated mutation affecting
+each changed executable statement that pytest marks as in scope. Physical
+continuation lines map to their statement anchor. Receipts show statements
+without evaluated mutations. Deletions without a current-side counterpart
+and shortened diff hunks require review. Either gap prevents a clean pass.

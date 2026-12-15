@@ -14,19 +14,18 @@ def test_mock_demo_stops_and_passes_after_rework(tmp_path):
         [
             sys.executable,
             "scripts/mock_demo.py",
-            "--output",
-            str(output),
             "--record",
             str(recordings),
         ],
         cwd=ROOT,
-        env={**os.environ, "FIREWORKS_API_KEY": ""},
+        env={**os.environ, "FIREWORKS_API_KEY": "", "ANDON_DATA_DIR": str(output)},
         capture_output=True,
         text=True,
         check=False,
         timeout=90,
     )
     assert completed.returncode == 0, completed.stdout + completed.stderr
+    assert len(list((output / "receipts").glob("*.json"))) == 2
     stopped = [
         json.loads(line) for line in (recordings / "mock-stopped.jsonl").read_text().splitlines()
     ]

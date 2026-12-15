@@ -30,6 +30,7 @@ class CoverageResult:
     message: str = ""
     timings: dict[str, float] = field(default_factory=dict, compare=False)
     reviewed_catalog: bytes | None = field(default=None, compare=False, repr=False)
+    statement_by_line: dict[tuple[str, int], int] = field(default_factory=dict, compare=False)
 
 
 class _CacheEntry(BaseModel):
@@ -87,9 +88,9 @@ def _save(path: Path, entry: _CacheEntry) -> None:
         pass
 
 
-def _changed_statements(root: Path, hunks: list[Hunk]) -> dict[str, dict[int, int]]:
+def _changed_statements(root: Path, hunks: list[Hunk]) -> dict[str, dict[int, tuple[int, int]]]:
     parsers: dict[str, PythonParser] = {}
-    statements: dict[str, dict[int, int]] = {}
+    statements: dict[str, dict[int, tuple[int, int]]] = {}
     for hunk in hunks:
         if not hunk.file.endswith(".py"):
             continue
@@ -104,7 +105,13 @@ def _changed_statements(root: Path, hunks: list[Hunk]) -> dict[str, dict[int, in
         if "".join(lines[hunk.start - 1 : hunk.end]) != hunk.text:
             raise ValueError(f"Changed file no longer matches its diff: {hunk.file}")
         statements.setdefault(hunk.file, {}).update(
-            (line, line if line in parser.raw_statements else parser.first_line(line))
+            (
+                line,
+                (
+                    line if line in parser.raw_statements else parser.first_line(line),
+                    parser.first_line(line),
+                ),
+            )
             for line in range(hunk.start, hunk.end + 1)
             if (
                 parser.first_line(line) in parser.statements
@@ -126,7 +133,7 @@ def _relative_measurement(filename: str, root: Path) -> str:
 def _measure(
     coverage_file: Path,
     root: Path,
-    changed: dict[str, dict[int, int]],
+    changed: dict[str, dict[int, tuple[int, int]]],
     passed: set[str],
 ) -> _CacheEntry:
     data = CoverageData(basename=str(coverage_file))
@@ -142,11 +149,11 @@ def _measure(
             continue
         contexts = data.contexts_by_lineno(measured[file]) if file in measured else {}
         entries[file] = {}
-        for line, statement in sorted(lines.items()):
+        for line, (coverage_line, _) in sorted(lines.items()):
             nodes = sorted(
                 {
                     context.rpartition("|")[0]
-                    for context in contexts.get(statement, [])
+                    for context in contexts.get(coverage_line, [])
                     if context.rpartition("|")[0] in passed
                 }
             )
@@ -180,6 +187,9 @@ async def collect_coverage(repo: Path, hunks: list[Hunk], settings: Settings) ->
                 result = prior.result()
                 result.timings = timings
                 result.reviewed_catalog = catalog
+                result.statement_by_line = {
+                    (file, line): changed[file][line][1] for file, line in result.tests_by_line
+                }
                 return result
             pytest_timings: dict[str, float] = {}
             baseline = await run_pytest(
@@ -210,6 +220,9 @@ async def collect_coverage(repo: Path, hunks: list[Hunk], settings: Settings) ->
             result = measured.result()
             result.timings = timings
             result.reviewed_catalog = catalog
+            result.statement_by_line = {
+                (file, line): changed[file][line][1] for file, line in result.tests_by_line
+            }
             return result
     except (OSError, ValueError, SyntaxError, CoverageException) as exc:
         return CoverageResult(message=f"Could not verify baseline coverage: {exc}")

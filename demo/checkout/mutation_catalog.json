@@ -198,5 +198,38 @@
     "style": "guard",
     "parents": [],
     "status": "killed"
+  },
+  {
+    "key": "m401",
+    "file": "checkout/refunds.py",
+    "original": "        raise ValueError(\"refund amount must be positive\")\n",
+    "replacement": "        raise RuntimeError(\"refund amount must be positive\")\n",
+    "rationale": "Raises an unexpected error type when the refund amount must be positive rule fails",
+    "style": "logic",
+    "parents": [],
+    "status": "killed",
+    "order": ""
+  },
+  {
+    "key": "m402",
+    "file": "checkout/refunds.py",
+    "original": "        raise ValueError(\"order has no refundable balance\")\n",
+    "replacement": "        raise RuntimeError(\"order has no refundable balance\")\n",
+    "rationale": "Raises an unexpected error type when the order has no refundable balance rule fails",
+    "style": "logic",
+    "parents": [],
+    "status": "killed",
+    "order": ""
+  },
+  {
+    "key": "m403",
+    "file": "checkout/refunds.py",
+    "original": "        raise ValueError(\"refund exceeds remaining refundable balance\")\n",
+    "replacement": "        raise RuntimeError(\"refund exceeds remaining refundable balance\")\n",
+    "rationale": "Raises an unexpected error type when the refund exceeds remaining refundable balance rule fails",
+    "style": "logic",
+    "parents": [],
+    "status": "survived",
+    "order": "Assert that refunding more than the remaining balance raises ValueError."
   }
 ]

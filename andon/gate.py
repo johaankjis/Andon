@@ -4,6 +4,7 @@ import json
 import os
 import subprocess
 from contextlib import contextmanager
+from difflib import SequenceMatcher
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 from time import perf_counter
@@ -11,9 +12,9 @@ from uuid import uuid4
 
 from andon.config import Settings
 from andon.coverage_map import collect_coverage
-from andon.diff import read_hunks
+from andon.diff import read_scope, source_lines
 from andon.events import EventLog, check_run_id
-from andon.models import InspectionResult, Metrics, MutantStatus, Verdict
+from andon.models import InspectionResult, Metrics, Mutant, MutantStatus, Verdict
 from andon.receipt import write_receipt
 from andon.swarm.engine import inspect_swarm
 
@@ -76,6 +77,31 @@ class GateState:
             Path(temporary.name).unlink(missing_ok=True)
 
 
+def unmutated_statements(
+    statement_by_line: dict[tuple[str, int], int],
+    mutants: list[Mutant],
+) -> list[str]:
+    changed_statements = {(file, statement) for (file, _), statement in statement_by_line.items()}
+    for mutant in mutants:
+        if mutant.status not in (MutantStatus.KILLED, MutantStatus.SURVIVED):
+            continue
+        original = source_lines(mutant.original)
+        replacement = source_lines(mutant.replacement)
+        for kind, start, end, _, _ in SequenceMatcher(
+            None, original, replacement, autojunk=False
+        ).get_opcodes():
+            if kind == "equal":
+                continue
+            # An insertion changes behavior at its insertion point within the original span.
+            affected = range(start, end) if start < end else [min(start, len(original) - 1)]
+            for offset in affected:
+                key = mutant.file, mutant.line_start + offset
+                statement = statement_by_line.get(key)
+                if statement is not None:
+                    changed_statements.discard((mutant.file, statement))
+    return [f"{file}:{line}" for file, line in sorted(changed_statements)]
+
+
 async def run_inspection(
     repo: Path,
     base: str,
@@ -108,7 +134,13 @@ async def run_inspection(
     diff_error = None
     began = perf_counter()
     try:
-        hunks = [hunk for hunk in await read_hunks(repo, base) if hunk.file.endswith(".py")]
+        scope = await read_scope(repo, base)
+        hunks = [hunk for hunk in scope.hunks if hunk.file.endswith(".py")]
+        result.deleted = [
+            line
+            for line in scope.deleted
+            if line.endswith(".py") or line.rpartition(":")[0].endswith(".py")
+        ]
     except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as exc:
         diff_error = exc
         hunks = []
@@ -138,7 +170,9 @@ async def run_inspection(
             result.verdict = Verdict.ESCALATE
             result.message = "The rework limit was reached. Ask a human to review this change."
         elif not hunks:
-            if skip_empty:
+            if result.deleted:
+                result.message = "Deleted Python lines require explicit review."
+            elif skip_empty:
                 result.message = "No changed Python lines to inspect. Gate skipped."
             else:
                 result.message = "No changed Python lines were available to inspect."
@@ -170,6 +204,7 @@ async def run_inspection(
                 )
                 phases["generation_orchestration"] = (perf_counter() - began) * 1000
                 result.metrics = swarm.metrics
+                result.unmutated = unmutated_statements(coverage.statement_by_line, swarm.mutants)
                 result.survivors = [
                     mutant for mutant in swarm.mutants if mutant.status == MutantStatus.SURVIVED
                 ]
@@ -200,6 +235,10 @@ async def run_inspection(
                     result.message = "Changed executable lines are uncovered by the baseline tests."
                 elif result.metrics.valid == 0:
                     result.message = "No valid mutants were evaluated."
+                elif result.deleted:
+                    result.message = "Deleted Python lines require explicit review."
+                elif result.unmutated:
+                    result.message = "Changed executable statements lack evaluated mutations."
                 else:
                     result.verdict = Verdict.PASS
     except (OSError, RuntimeError, ValueError, subprocess.SubprocessError) as exc:
@@ -223,6 +262,8 @@ async def run_inspection(
             "verdict": result.verdict.value,
             "metrics": result.metrics.model_dump(mode="json"),
             "uncovered": result.uncovered,
+            "unmutated": result.unmutated,
+            "deleted": result.deleted,
             "message": result.message,
         },
     )

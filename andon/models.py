@@ -116,5 +116,7 @@ class InspectionResult(BaseModel):
     orders: list[str] = Field(default_factory=list)
     survivors: list[Mutant] = Field(default_factory=list)
     uncovered: list[str] = Field(default_factory=list)
+    unmutated: list[str] = Field(default_factory=list)
+    deleted: list[str] = Field(default_factory=list)
     message: str = ""
     round: int = 0

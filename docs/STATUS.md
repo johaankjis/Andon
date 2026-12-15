@@ -17,3 +17,20 @@ T3 delegation requested with worktree isolation for Codex `gpt-6.2-sol`,
 Antigravity `gemini-4-carbon`, and OpenCode `openrouter/recursive/flint-v1.1:free`.
 Claude Code launch is blocked by authentication. The manager is implementing
 inference transport, swarm coordination, gate orchestration, CLI, and demo integration.
+
+### Checkpoint after the first T3 wait
+
+- Manager integration branch: `andon/overnight` at `313c182` before this checkpoint.
+- Antigravity is running on `t3/build-factory-floor-dashboard` from `e071ac2`.
+  <t3-thread://v2/214ef463-8ab8-4ced-aae2-db0dbf63011f/thread:delegated-task:command%3Amcp%3A2c99bb6d-3f19-474e-8188-581a2c14743d%3Adelegate-task%3Ac78e45ff-880c-4047-aa7c-d14d5046f0b6>
+- T3 prepared the execution worktree on `t3/implement-worker-interfaces` at
+  `313c182`, a descendant of the original foundation. The original worker
+  instruction required exact `e071ac2`, so confirm its disposition before
+  integrating. No OpenCode worktree was observed at this checkpoint.
+- The manager committed the Fireworks HTTP interface, reviewed-catalog swarm,
+  gate, CLI, demo runner and Stop hook sample. Initial verification was 11 Python
+  tests and Ruff green. The cross-module mock demo regression is present and
+  awaits execution infrastructure and demo fixtures.
+- On resumption, inspect existing worktrees and the delegated results before
+  assigning replacements. Integrate worker commits, adapt interfaces and fixture
+  paths, run stop/rework/ship, record generated events and complete review.

@@ -134,5 +134,6 @@ mock loop passed on the re-reviewed integration snapshot.
 - [x] Classify mixed deletions and replacements and verify regression behavior.
 - [x] Profile reviewed local execution at 1, 10, 20 and 40 mutations per generation.
 - [x] Verify interruption, incomplete run handling, rework and replay.
+- [x] Review the exact final application commit and complete the handoff.
 - [ ] Verify real rootless Docker and Fireworks on the configured host.
 - [ ] Collect real Ultra-fast and standard comparison measurements.

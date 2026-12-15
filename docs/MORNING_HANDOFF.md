@@ -1,5 +1,158 @@
 # Andon morning handoff
 
+## Phase 2 integration
+
+Baseline `4a72848ed193296fdf02e84bdab1e7146ab38b4d`. The application is on
+`andon/overnight`. The final independently reviewed application SHA is
+`ade3d09b1668cddcbfca8dde32f6e0fa85432b8c`. Only handoff documentation
+follows that application commit.
+
+| Area | Readiness |
+| --- | --- |
+| Dynamic live generation | Implemented and mock-tested. Fireworks receives intent, specialist style, changed lines, and optional parent mutations. It proposes bounded token changes within ordinary Python business logic. Andon validates scope and syntax, deduplicates, judges equivalence and generates test rework orders. |
+| Sandbox | Implemented and mock-tested. Live baseline and mutant tests share the opt-in rootless Docker path. Local daemon, image and enforceable limits are checked before inference. The gate pins the image ID and checks the source snapshot digest against the baseline. |
+| Scope and reliability | Verified locally. Mixed diffs list replacements and unpaired deletions. Uncovered statements, incomplete waves, interruption and unavailable execution cannot yield a passing receipt. |
+| Mock demo and dashboard | Verified locally. The stop, rework and ship demo still passes. All three generated recordings and both bundled dashboard runs replay with mock and recorded labels. |
+| Live-verified behavior | Pending. This host exposes neither Docker, Podman, nor bubblewrap. Fireworks and Nexus setup remain pending. |
+| General mutation scope | The live editor supports bounded numeric, arithmetic, comparison and boolean edits in covered business-rule functions. Arbitrary code replacement and security-sensitive mutation generation are outside this implementation's scope. |
+
+The executor uses a read-only snapshot, private bounded scratch space, a non-root
+container user, no networking, dropped capabilities, no new privileges, CPU,
+memory and PID limits, and deadline-driven teardown. No host socket, original
+checkout, or host HOME is mounted into the container. Common project credential
+files are excluded from live snapshots. The project and approved image still
+supply the pytest code and assertions. Rootless containers share the host
+kernel. Verify the real runtime on the intended deployment host before
+processing untrusted checkouts.
+
+## Phase 2 verification results
+
+- 70 Python tests passed independently on Python 3.11 and 3.14. Checkout and
+  rework tests passed all 22 cases. Ruff lint and formatting checks passed.
+- 12 dashboard tests, TypeScript checking, the production build, formatting,
+  and npm audit passed. The audit reported zero findings.
+- All three generated JSONL recordings and the bundled two-run recording
+  replayed in order with mock and recorded metadata preserved.
+- Independent review ran 51 focused tests at the exact application SHA and
+  found no confirmed P0 or P1 issue in its static and mocked-test scope.
+
+## Local measurements
+
+The benchmark ran on the existing reviewed fixture subprocess backend with
+four workers. It cycles a deterministic pool of reviewed cases to reach each
+population, times three consecutive batches, and emits actual JSONL events.
+It makes zero model calls and adds zero simulated inference latency. These
+measurements describe this host's local subprocess path. Rootless Docker and
+Ultra-fast performance are pending.
+
+| Population per wave | Test executions | Three-wave wall time | Peak workers |
+| --- | ---: | ---: | ---: |
+| 1 | 3 | 0.804 s | 1 |
+| 10 | 30 | 2.509 s | 4 |
+| 20 | 60 | 4.209 s | 4 |
+| 40 | 120 | 9.584 s | 4 |
+
+Diff processing took 9.54 ms. Cold coverage took 444.59 ms. Warm cached
+coverage took 6.59 ms. The 40-case waves took 3.065, 3.236, and 3.283 seconds.
+Across all 120 jobs, snapshot initialization summed to 530 ms, subprocess
+startup 76 ms, pytest execution 36,549 ms, and event emission 126 ms. The worker
+times overlap. Selected pytest execution dominated. The benchmark does not
+measure model orchestration, candidate generation, or real Docker startup.
+
+```bash
+uv run python scripts/benchmark_local.py --generations 3 --workers 4
+```
+
+## Morning live setup
+
+1. Ask the host administrator to provision rootless Docker with cgroup v2 CPU,
+   memory, swap and PID controls on the unprivileged Linux account authorized
+   to run Andon. Run the commands below on that account after confirming the
+   socket path. This build step may download the base image and dependencies.
+2. Use the Fireworks console to provision the Ultra-fast deployment and note its
+   exact ID. Obtain the corresponding standard deployment ID and the judge
+   deployment ID. Keep the key and model settings in the ignored local `.env`.
+3. Authenticate Nexus and the Claude Code integration for your account. Use
+   `nexus auto` from the supported builder session and confirm its routing on
+   the Nexus dashboard. Enable the Stop hook manually by copying the
+   `hooks.Stop` entry from `examples/claude-stop-hook.json` into the project's
+   `.claude/settings.json` after the smoke inspection succeeds.
+
+```bash
+export ANDON_SANDBOX_DOCKER_SOCKET="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/docker.sock"
+docker --host "unix://$ANDON_SANDBOX_DOCKER_SOCKET" info
+docker --host "unix://$ANDON_SANDBOX_DOCKER_SOCKET" build -t andon-sandbox:local sandbox
+export ANDON_SANDBOX_BACKEND=rootless-docker
+export ANDON_SANDBOX_IMAGE=andon-sandbox:local
+```
+
+Set these in the ignored `.env`, using real values from your account on the
+configuration machine. The CLI does not pull sandbox images during inspection.
+
+```dotenv
+FIREWORKS_API_KEY=<your Fireworks key>
+FIREWORKS_SWARM_MODEL=<Ultra-fast Fireworks deployment ID>
+FIREWORKS_JUDGE_MODEL=<Fireworks judge deployment ID>
+FIREWORKS_SLOW_MODEL=<comparable standard Fireworks deployment ID>
+FIREWORKS_BASE_URL=https://api.fireworks.ai/inference/v1
+```
+
+The following opt-in commands can incur inference charges. The one-candidate
+smoke uses a disposable order-charge checkout. Exit 1 means the candidate
+survived and is equally valid evidence that the live path ran. Exit 4 means
+inspect the unverified receipt and fix its reported issue before scaling up.
+
+```bash
+ANDON_INFERENCE_MODE=live ANDON_POPULATION=1 ANDON_GENERATIONS=1 \
+  ANDON_GEN_DEADLINE_MS=20000 ANDON_TEST_TIMEOUT_S=15 \
+  uv run python scripts/live_smoke.py --allow-live
+```
+
+Run each command separately. Keep the checkout, task intent, population, and
+test environment constant for the comparison. The configured swarm model
+selects Ultra-fast and `--no-ultra` selects the standard generator model.
+Both use the same configured judge. Allow a wider development deadline until
+the actual runtime is measured.
+
+```bash
+ANDON_INFERENCE_MODE=live ANDON_POPULATION=40 ANDON_GENERATIONS=3 \
+  ANDON_GEN_DEADLINE_MS=60000 ANDON_TEST_TIMEOUT_S=15 \
+  uv run andon run --repo demo/checkout --base demo-base \
+  --task "Verify integer-cent partial refund boundaries"
+
+ANDON_INFERENCE_MODE=live ANDON_POPULATION=40 ANDON_GENERATIONS=3 \
+  ANDON_GEN_DEADLINE_MS=60000 ANDON_TEST_TIMEOUT_S=15 \
+  uv run andon run --repo demo/checkout --base demo-base --no-ultra \
+  --task "Verify integer-cent partial refund boundaries"
+```
+
+Receipts are under `.andon/receipts` by default. Review the selected `run_id`s
+in the dashboard comparison view. Optional `ANDON_PRICE_IN_PER_M` and
+`ANDON_PRICE_OUT_PER_M` supply estimated USD rates when usage is available.
+Confirm billed usage separately in the provider dashboard.
+
+## Phase 2 worker and review records
+
+- Rootless executor, Codex `gpt-6.2-sol`, worker commit
+  `a3449f5bf3111df27bed790f652261bc60364de6`, integrated as `8159c1f`.
+  <t3-thread://v2/214ef463-8ab8-4ced-aae2-db0dbf63011f/thread:delegated-task:command%3Amcp%3Ab3fd77a3-d743-458b-8bed-be3113c74f08%3Adelegate-task%3Ae2adc102-d6c9-4ccf-b117-aa8442c28e01>
+- Mixed diff, Codex `gpt-6.1-terra`, worker commit
+  `dd1b682b5d910abfe08fe23031a8786e38841d9a`, integrated as `3c4fad0`.
+  <t3-thread://v2/214ef463-8ab8-4ced-aae2-db0dbf63011f/thread:delegated-task:command%3Amcp%3Ab3fd77a3-d743-458b-8bed-be3113c74f08%3Adelegate-task%3A53dca8b7-71bd-4619-9d6b-9479fc23475b>
+- T3 rejected the additional Antigravity dashboard task after the preceding
+  run settled. The manager ran frontend checks and replayed every saved log.
+- Independent review, Codex `gpt-6.1-sol`, clean branch
+  `t3/review-rootless-executor` at
+  `ade3d09b1668cddcbfca8dde32f6e0fa85432b8c`. The reviewer inspected the
+  rootless controls, snapshot checks, incomplete generations and scope
+  handling, with no confirmed P0/P1 finding. A real rootless daemon and
+  authorized Fireworks account remain necessary for runtime verification.
+  <t3-thread://v2/214ef463-8ab8-4ced-aae2-db0dbf63011f/thread:delegated-task:command%3Amcp%3Ab3fd77a3-d743-458b-8bed-be3113c74f08%3Adelegate-task%3A2fcb30c2-b912-4a1c-ad63-9bb82c0cfc42>
+
+## Phase 1 reference
+
+The remainder records the initial milestone at `4a72848`.
+
 ## Executive summary
 
 The local integration branch is `andon/overnight`. It contains a Python

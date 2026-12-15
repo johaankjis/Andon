@@ -72,7 +72,14 @@ def gate(hook: Annotated[str | None, typer.Option()] = None):
         repo = Path.cwd()
         head = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True, timeout=5).strip()
         has_changes = subprocess.check_output(
-            ["git", "status", "--porcelain", "--untracked-files=normal"],
+            [
+                "git",
+                "-c",
+                "core.fsmonitor=false",
+                "status",
+                "--porcelain",
+                "--untracked-files=normal",
+            ],
             text=True,
             timeout=5,
         ).strip()

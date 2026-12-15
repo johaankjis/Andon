@@ -25,7 +25,7 @@ def task_intent(repo: Path, explicit: str, settings: Settings) -> str:
     if task_file.is_file() and (intent := task_file.read_text().strip()):
         return intent
     commit = subprocess.run(
-        ["git", "-C", str(repo), "log", "-1", "--format=%B"],
+        ["git", "-c", "core.fsmonitor=false", "-C", str(repo), "log", "-1", "--format=%B"],
         capture_output=True,
         text=True,
         timeout=5,
@@ -98,7 +98,7 @@ async def run_inspection(
     diff_error = None
     began = perf_counter()
     try:
-        hunks = await read_hunks(repo, base)
+        hunks = [hunk for hunk in await read_hunks(repo, base) if hunk.file.endswith(".py")]
     except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as exc:
         diff_error = exc
         hunks = []
@@ -137,6 +137,7 @@ async def run_inspection(
             began = perf_counter()
             coverage = await collect_coverage(repo, hunks, settings)
             phases["coverage"] = (perf_counter() - began) * 1000
+            phases.update(coverage.timings)
             if not coverage.ok:
                 result.message = coverage.message or "Baseline verification failed."
             else:
@@ -162,6 +163,11 @@ async def run_inspection(
                     if result.verdict == Verdict.CORD:
                         result.round += 1
                     result.message = swarm.message
+                    if result.verdict == Verdict.ESCALATE:
+                        escalation = (
+                            "The rework limit was reached. Ask a human to review this change."
+                        )
+                        result.message = " ".join(filter(None, (escalation, result.message)))
                     await emit(
                         "cord.pulled",
                         {

@@ -1,5 +1,6 @@
 import asyncio
 import json
+import math
 import random
 from collections.abc import Awaitable, Callable
 from contextlib import AsyncExitStack
@@ -59,7 +60,7 @@ def survivors_for_rework(results: list[Mutant]) -> list[Mutant]:
     return list(unique.values())
 
 
-def plan_generation(catalog, previous, seen, board, specialists, settings, rng):
+def plan_generation(catalog, previous, seen, board, specialists, settings, rng, generation):
     parent_map = {
         key: mutant for key, mutant in previous.items() if mutant.status == MutantStatus.SURVIVED
     }
@@ -78,7 +79,9 @@ def plan_generation(catalog, previous, seen, board, specialists, settings, rng):
         for item in bred[:breeding_count]
     ]
     targets = board.targets(settings.population, settings.explore, rng)
-    for file, line in targets[: settings.population - len(jobs)]:
+    available = settings.generations - generation + 1
+    fresh_count = min(settings.population - len(jobs), math.ceil(len(fresh) / available))
+    for file, line in targets[:fresh_count]:
         if not fresh:
             break
         style = specialists.choose(rng)
@@ -105,7 +108,7 @@ async def inspect_swarm(
     ultra: bool,
     emit: Callable[[str, dict], Awaitable],
 ) -> SwarmResult:
-    catalog = load_catalog(repo, hunks)
+    catalog = load_catalog(coverage.reviewed_catalog, hunks)
     board = ScentBoard(hunks)
     specialists = Specialists()
     rng = random.Random(settings.seed)
@@ -177,7 +180,6 @@ async def inspect_swarm(
                 else:
                     await simulate_inference()
 
-                await emit("mutant.proposed", mutant.model_dump(mode="json"))
                 start = perf_counter()
                 try:
                     patched = validate_mutant(repo, hunks, mutant)
@@ -192,6 +194,7 @@ async def inspect_swarm(
                 if signature in dedup:
                     return mutant.model_copy(update={"status": MutantStatus.INVALID})
                 dedup.add(signature)
+                await emit("mutant.proposed", mutant.model_dump(mode="json"))
 
                 equivalent = candidate.equivalent
                 if client:
@@ -221,6 +224,7 @@ async def inspect_swarm(
                         active_test_workers,
                     )
                     started = perf_counter()
+                    timings: dict[str, float] = {}
                     try:
                         result = await evaluate_mutant(
                             repo,
@@ -229,10 +233,13 @@ async def inspect_swarm(
                             tests,
                             settings,
                             reviewed=True,
+                            timings=timings,
                         )
                     finally:
                         active_test_workers -= 1
                         local_latencies["selected_tests"] += (perf_counter() - started) * 1000
+                        for phase, elapsed in timings.items():
+                            local_latencies[phase] = local_latencies.get(phase, 0) + elapsed
                 if result.status == MutantStatus.KILLED:
                     await emit(
                         "mutant.killed",

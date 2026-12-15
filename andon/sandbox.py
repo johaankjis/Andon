@@ -248,6 +248,7 @@ async def run_pytest(
     *,
     tests: list[str] | None = None,
     coverage: bool = False,
+    timings: dict[str, float] | None = None,
 ) -> TestRun:
     """Run a bounded subprocess with no inherited credentials or pytest plugins."""
     limiter = shutil.which("prlimit", path=os.defpath)
@@ -291,6 +292,7 @@ async def run_pytest(
         "--core=0",
         "--",
     ]
+    preparing = perf_counter()
     process = await asyncio.create_subprocess_exec(
         *limits,
         *prefix,
@@ -307,6 +309,9 @@ async def run_pytest(
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
     )
+    launched = perf_counter()
+    if timings is not None:
+        timings["test_process_startup"] = (launched - preparing) * 1000
     try:
         await asyncio.wait_for(process.wait(), timeout)
     except TimeoutError:
@@ -317,6 +322,8 @@ async def run_pytest(
         except ProcessLookupError:
             pass
         await process.wait()
+        if timings is not None:
+            timings["pytest_execution"] = (perf_counter() - launched) * 1000
     return _test_result(workspace / "reports", process.returncode, tests or [])
 
 
@@ -328,6 +335,7 @@ async def evaluate_mutant(
     settings: Settings,
     *,
     reviewed: bool = False,
+    timings: dict[str, float] | None = None,
 ) -> Mutant:
     started = perf_counter()
     status = MutantStatus.ERROR
@@ -338,7 +346,10 @@ async def evaluate_mutant(
             with TemporaryDirectory(prefix="andon-mutant-") as directory:
                 workspace = Path(directory).resolve()
                 source = workspace / "source"
+                copying = perf_counter()
                 digest = await asyncio.to_thread(snapshot, Path(repo).resolve(), source)
+                if timings is not None:
+                    timings["sandbox_initialization"] = (perf_counter() - copying) * 1000
                 if trusted_demo(digest) and _catalog_match(source, mutant):
                     expected, encoding = _patched_source(source, mutant)
                     if expected == patched:
@@ -354,6 +365,7 @@ async def evaluate_mutant(
                             digest,
                             settings.test_timeout_s,
                             tests=selected,
+                            timings=timings,
                         )
                         if not result.message:
                             status = MutantStatus.KILLED if result.failed else MutantStatus.SURVIVED

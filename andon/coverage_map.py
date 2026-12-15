@@ -9,6 +9,7 @@ from dataclasses import dataclass, field
 from importlib.metadata import version
 from pathlib import Path
 from tempfile import NamedTemporaryFile, TemporaryDirectory
+from time import perf_counter
 
 from coverage import CoverageData
 from coverage.exceptions import CoverageException
@@ -18,7 +19,7 @@ from pydantic import BaseModel, ValidationError
 from andon.config import Settings
 from andon.diff import decode_source, source_file, source_lines
 from andon.models import Hunk
-from andon.sandbox import run_pytest, snapshot
+from andon.sandbox import run_pytest, snapshot, trusted_demo
 
 
 @dataclass
@@ -27,6 +28,8 @@ class CoverageResult:
     uncovered: list[str] = field(default_factory=list)
     ok: bool = False
     message: str = ""
+    timings: dict[str, float] = field(default_factory=dict, compare=False)
+    reviewed_catalog: bytes | None = field(default=None, compare=False, repr=False)
 
 
 class _CacheEntry(BaseModel):
@@ -154,28 +157,47 @@ def _measure(
 
 
 async def collect_coverage(repo: Path, hunks: list[Hunk], settings: Settings) -> CoverageResult:
+    timings: dict[str, float] = {}
     try:
         with TemporaryDirectory(prefix="andon-baseline-") as directory:
             workspace = Path(directory).resolve()
             source = workspace / "source"
+            copying = perf_counter()
             digest = await asyncio.to_thread(snapshot, Path(repo).resolve(), source)
+            timings["baseline_sandbox_initialization"] = (perf_counter() - copying) * 1000
+            catalog_path = source / "mutation_catalog.json"
+            catalog = (
+                catalog_path.read_bytes()
+                if trusted_demo(digest) and catalog_path.is_file()
+                else None
+            )
             changed = await asyncio.to_thread(_changed_statements, source, hunks)
             cache = _cache_path(settings, digest, hunks)
+            lookup = perf_counter()
             prior = await asyncio.to_thread(_cached, cache)
+            timings["coverage_cache_lookup"] = (perf_counter() - lookup) * 1000
             if prior is not None:
-                return prior.result()
+                result = prior.result()
+                result.timings = timings
+                result.reviewed_catalog = catalog
+                return result
+            pytest_timings: dict[str, float] = {}
             baseline = await run_pytest(
                 workspace,
                 digest,
                 settings.baseline_timeout_s,
                 coverage=True,
+                timings=pytest_timings,
             )
+            timings.update({f"baseline_{key}": value for key, value in pytest_timings.items()})
             if baseline.message:
-                return CoverageResult(message=baseline.message)
+                return CoverageResult(message=baseline.message, timings=timings)
             if baseline.failed:
                 return CoverageResult(
-                    message="Baseline tests failed: " + ", ".join(sorted(baseline.failed))
+                    message="Baseline tests failed: " + ", ".join(sorted(baseline.failed)),
+                    timings=timings,
                 )
+            lookup = perf_counter()
             measured = await asyncio.to_thread(
                 _measure,
                 workspace / "coverage",
@@ -184,6 +206,10 @@ async def collect_coverage(repo: Path, hunks: list[Hunk], settings: Settings) ->
                 baseline.passed,
             )
             await asyncio.to_thread(_save, cache, measured)
-            return measured.result()
+            timings["coverage_context_lookup"] = (perf_counter() - lookup) * 1000
+            result = measured.result()
+            result.timings = timings
+            result.reviewed_catalog = catalog
+            return result
     except (OSError, ValueError, SyntaxError, CoverageException) as exc:
         return CoverageResult(message=f"Could not verify baseline coverage: {exc}")

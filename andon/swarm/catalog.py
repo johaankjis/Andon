@@ -1,5 +1,3 @@
-from pathlib import Path
-
 from pydantic import BaseModel, ConfigDict, Field, TypeAdapter
 
 from andon.models import Hunk, Style
@@ -25,11 +23,10 @@ class LocatedCandidate(BaseModel):
     line_end: int
 
 
-def load_catalog(repo: Path, hunks: list[Hunk]) -> list[LocatedCandidate]:
-    path = repo / "mutation_catalog.json"
-    if not path.is_file():
+def load_catalog(content: bytes | None, hunks: list[Hunk]) -> list[LocatedCandidate]:
+    if content is None:
         return []
-    catalog = TypeAdapter(list[Candidate]).validate_json(path.read_bytes())
+    catalog = TypeAdapter(list[Candidate]).validate_json(content)
     located = []
     for number, candidate in enumerate(catalog):
         for hunk in hunks:

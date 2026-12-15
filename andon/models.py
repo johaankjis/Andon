@@ -67,9 +67,20 @@ class Mutant(BaseModel):
 
 
 EventType = Literal[
-    "run.started", "ticket.stage", "gen.started", "mutant.proposed", "mutant.rejected",
-    "mutant.killed", "mutant.survived", "scent.updated", "specialists.updated",
-    "gen.finished", "cord.pulled", "rework.sent", "run.finished", "receipt.ready",
+    "run.started",
+    "ticket.stage",
+    "gen.started",
+    "mutant.proposed",
+    "mutant.rejected",
+    "mutant.killed",
+    "mutant.survived",
+    "scent.updated",
+    "specialists.updated",
+    "gen.finished",
+    "cord.pulled",
+    "rework.sent",
+    "run.finished",
+    "receipt.ready",
 ]
 
 

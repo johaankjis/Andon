@@ -28,7 +28,8 @@ class Settings(BaseSettings):
     price_in_per_m: float | None = Field(None, ge=0, alias="ANDON_PRICE_IN_PER_M")
     price_out_per_m: float | None = Field(None, ge=0, alias="ANDON_PRICE_OUT_PER_M")
     fireworks_base_url: str = Field(
-        "https://api.fireworks.ai/inference/v1", alias="FIREWORKS_BASE_URL",
+        "https://api.fireworks.ai/inference/v1",
+        alias="FIREWORKS_BASE_URL",
     )
     fireworks_api_key: SecretStr | None = Field(None, alias="FIREWORKS_API_KEY")
     fireworks_swarm_model: str = Field("", alias="FIREWORKS_SWARM_MODEL")

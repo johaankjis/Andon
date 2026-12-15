@@ -105,3 +105,12 @@ Only if T9 is solid by Saturday noon. Per `SWARM.md`.
 ## Requests
 
 Agents: add cross task requests here as `- [ ] (from Tn to Tm) what you need`.
+
+## Overnight assignments
+
+- [x] Foundation and shared interfaces, owned by the manager.
+- [ ] T5 and T7 execution and event infrastructure, owned by the isolated Codex worker.
+- [ ] T8 and T11 dashboard, owned by the isolated Antigravity worker.
+- [ ] T4 fixture and demonstration service, owned by the isolated OpenCode worker.
+- [ ] T2 and T6 swarm and gate, owned by the manager while Claude Code authentication is unavailable.
+- [ ] Integration, mock recordings, verification, and handoff, owned by the manager.

@@ -107,10 +107,10 @@ def gate(hook: Annotated[str | None, typer.Option()] = None):
                 state.write(key, 0)
             elif result.verdict == Verdict.CORD:
                 state.write(key, result.round)
-        raise typer.Exit(report(result, receipt, hook=claude))
     except (OSError, ValueError, TypeError, RuntimeError, subprocess.SubprocessError) as exc:
         typer.echo(f"Gate unverified: {exc}", err=True)
         raise typer.Exit(0 if claude else 4) from exc
+    raise typer.Exit(report(result, receipt, hook=claude))
 
 
 @app.command()

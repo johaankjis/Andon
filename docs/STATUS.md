@@ -34,3 +34,18 @@ inference transport, swarm coordination, gate orchestration, CLI, and demo integ
 - On resumption, inspect existing worktrees and the delegated results before
   assigning replacements. Integrate worker commits, adapt interfaces and fixture
   paths, run stop/rework/ship, record generated events and complete review.
+
+### Dashboard integration
+
+Antigravity completed the dashboard at `708769b9a0affc86145c958118d92d866dfeb1c6`.
+Integrated as `f9bdf92`. The manager upgraded Vitest to clear npm advisories.
+Type checking, 11 frontend tests, production build, formatting, and npm audit
+passed. The browser transport awaits verification against generated backend events.
+
+Codex execution worker moved its isolated checkout to the verified foundation
+commit on `t3/implement-worker-interfaces-e071ac2`. Focused verification is in
+progress. <t3-thread://v2/214ef463-8ab8-4ced-aae2-db0dbf63011f/thread:delegated-task:command%3Amcp%3A2c99bb6d-3f19-474e-8188-581a2c14743d%3Adelegate-task%3A44f73c91-8901-4a85-a079-51c6bbd9027a>
+T3 also created `t3/checkout-cents-mutation-catalog` for the OpenCode demo.
+
+Next: integrate execution and demo commits, review the runnable checkout snapshots,
+pin both exact SHA-256 digests, and run the integration test before recording logs.

@@ -123,3 +123,36 @@ Event types and their `data`:
 * A model call that times out or returns bad JSON is dropped and logged as `mutant.rejected` with reason `invalid`. One bad call never fails the run.
 * If the test suite fails on the unmutated code, Andon stops with exit 4 and a clear message: inspection only runs on a green baseline.
 * If more than half of a generation errors, abort with exit 4 rather than report a misleading pass.
+
+## Local verification modes
+
+`ANDON_INFERENCE_MODE=mock` uses reviewed checkout mutations. Fixtures have
+stable keys for seedable selection and optional parent keys for escalation or
+crossover. The mock receipt carries local wall times and leaves model tokens,
+model cost, and open model share unset. `ANDON_MOCK_LATENCY_MS` adds simulated
+inference latency, recorded separately from test execution.
+
+Live mode uses the Fireworks API for candidate relevance, equivalence and rework
+text. Candidate patches still come from the reviewed business-logic catalog in
+this implementation. This lets the model path run within the reviewed execution
+boundary on the demo host.
+
+The `run.started` payload carries `inference_mode` and optional `hunks` for
+the dashboard code view. A `run.finished` verdict can be `unverified` and
+include uncovered lines and an explanation. The CLI emits a receipt and returns
+exit 4 for an unverified explicit run. Claude Code hook mode emits the diagnostic
+and returns 0 for infrastructure errors.
+
+Local runs keep event and receipt data in `.andon` by default. Set
+`ANDON_DATA_DIR` to the same location for the CLI and server.
+
+The gate retains the previous stopped run for the same task and commit.
+A subsequent inspection re-evaluates matching survivors from its receipt,
+including offspring whose parents are now killed. Set `ANDON_RECHECK_RECEIPT`
+to request the same behavior for a standalone run. Rechecks must match the
+reviewed catalog and current changed scope.
+
+The configured population is a per-generation limit. `gen.started.population`
+reports scheduled candidates, with `population_limit` reporting the configured
+limit. Finite fixture catalogs can schedule fewer than 40 candidates per wave.
+Receipt paths in events are relative to the event store's data directory.

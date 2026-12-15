@@ -1,0 +1,202 @@
+[
+  {
+    "key": "m101",
+    "file": "checkout/refunds.py",
+    "original": "    if amount_cents <= 0:\n",
+    "replacement": "    if amount_cents < 0:\n",
+    "rationale": "Permits zero-cent refund receipts to be created without raising ValueError",
+    "style": "guard",
+    "parents": [],
+    "status": "killed"
+  },
+  {
+    "key": "m102",
+    "file": "checkout/refunds.py",
+    "original": "    if remaining_cents <= 0:\n",
+    "replacement": "    if remaining_cents < 0:\n",
+    "rationale": "Skips depleted-balance guard when order is already refunded in full",
+    "style": "logic",
+    "parents": [],
+    "status": "killed"
+  },
+  {
+    "key": "m103",
+    "file": "checkout/refunds.py",
+    "original": "    if amount_cents > remaining_cents:\n        raise ValueError(\"refund exceeds remaining refundable balance\")\n",
+    "replacement": "    if amount_cents > remaining_cents + 1:\n        raise ValueError(\"refund exceeds remaining refundable balance\")\n",
+    "rationale": "Off-by-one cent cap allows partial refund one cent above remaining balance",
+    "style": "boundary",
+    "parents": [],
+    "status": "survived",
+    "order": "Cover the refund cap in checkout/refunds.py. Assert that a refund one cent above the remaining balance raises and leaves the refunded amount unchanged.",
+    "seed_generation": 1
+  },
+  {
+    "key": "m104",
+    "file": "checkout/refunds.py",
+    "original": "    is_final = order.refunded_cents == order.total_cents\n",
+    "replacement": "    is_final = bool(order.refunded_cents == order.total_cents)\n",
+    "rationale": "Equivalent boolean wrap",
+    "style": "null",
+    "parents": [],
+    "status": "rejected",
+    "equivalent": true
+  },
+  {
+    "key": "m105",
+    "file": "checkout/discounts.py",
+    "original": "    if coupon_cents < 0:\n",
+    "replacement": "    if coupon_cents <= 0:\n",
+    "rationale": "Rejects zero-value promotional coupon codes",
+    "style": "arithmetic",
+    "parents": [],
+    "status": "killed"
+  },
+  {
+    "key": "m106",
+    "file": "checkout/discounts.py",
+    "original": "    if discounted < 0:\n        return 0\n",
+    "replacement": "    if discounted < -100:\n        return 0\n",
+    "rationale": "Allows fixed coupon exceeding subtotal to produce negative order total",
+    "style": "boundary",
+    "parents": [],
+    "status": "survived",
+    "order": ""
+  },
+  {
+    "key": "m107",
+    "file": "checkout/refunds.py",
+    "original": "    return RefundReceipt(\n",
+    "replacement": "    return RefundReceipt(\n",
+    "rationale": "No-op duplicate dropped by local validity filter",
+    "style": "time",
+    "parents": [],
+    "status": "rejected"
+  },
+  {
+    "key": "m108",
+    "file": "checkout/refunds.py",
+    "original": "    is_final = order.refunded_cents == order.total_cents\n",
+    "replacement": "    is_final = order.refunded_cents != order.total_cents\n",
+    "rationale": "Inverts fully_refunded flag on full refund receipt",
+    "style": "logic",
+    "parents": [],
+    "status": "survived",
+    "order": "Cover the final receipt flag in checkout/refunds.py. Assert that a partial refund keeps the flag false and that refunding the exact remaining balance sets it."
+  },
+  {
+    "key": "m201",
+    "file": "checkout/refunds.py",
+    "original": "    if amount_cents > remaining_cents:\n        raise ValueError(\"refund exceeds remaining refundable balance\")\n",
+    "replacement": "    if amount_cents >= remaining_cents:\n        raise ValueError(\"refund exceeds remaining refundable balance\")\n",
+    "rationale": "Escalated from m103: rejects refunding the exact remaining balance on a partially refunded order",
+    "style": "boundary",
+    "parents": [
+      "m103"
+    ],
+    "status": "survived",
+    "order": "Cover equality at the refund cap in checkout/refunds.py. After a prior partial refund, refund the exact remaining balance and assert that the receipt is final."
+  },
+  {
+    "key": "m202",
+    "file": "checkout/refunds.py",
+    "original": "    order.refunded_cents += amount_cents\n",
+    "replacement": "    order.refunded_cents = amount_cents\n",
+    "rationale": "Overwrites cumulative refunded_cents instead of accumulating across sequential partial refunds",
+    "style": "state",
+    "parents": [],
+    "status": "survived",
+    "order": "Cover cumulative state in checkout/refunds.py. Issue two partial refunds and assert that the refunded amount is the sum of both refund amounts.",
+    "seed_generation": 2
+  },
+  {
+    "key": "m203",
+    "file": "checkout/refunds.py",
+    "original": "    remaining_cents = order.total_cents - order.refunded_cents\n",
+    "replacement": "    remaining_cents = order.total_cents + order.refunded_cents\n",
+    "rationale": "Adds refunded amount instead of subtracting when computing remaining balance",
+    "style": "arithmetic",
+    "parents": [],
+    "status": "killed"
+  },
+  {
+    "key": "m204",
+    "file": "checkout/discounts.py",
+    "original": "    discounted = subtotal_cents - coupon_cents\n    if discounted < 0:\n        return 0\n",
+    "replacement": "    discounted = subtotal_cents - coupon_cents\n    if discounted < 0:\n        return discounted\n",
+    "rationale": "Escalated from m106: returns negative cents total whenever coupon exceeds subtotal",
+    "style": "arithmetic",
+    "parents": [
+      "m106"
+    ],
+    "status": "survived",
+    "order": ""
+  },
+  {
+    "key": "m205",
+    "file": "checkout/refunds.py",
+    "original": "    if amount_cents <= 0:\n        raise ValueError(\"refund amount must be positive\")\n",
+    "replacement": "    if amount_cents == 0:\n        raise ValueError(\"refund amount must be positive\")\n",
+    "rationale": "Allows negative refund amounts to increase remaining balance",
+    "style": "guard",
+    "parents": [],
+    "status": "killed"
+  },
+  {
+    "key": "m206",
+    "file": "checkout/refunds.py",
+    "original": "        remaining_cents=order.total_cents - order.refunded_cents,\n",
+    "replacement": "        remaining_cents=int(order.total_cents - order.refunded_cents),\n",
+    "rationale": "Equivalent int cast on integer fields",
+    "style": "logic",
+    "parents": [],
+    "status": "rejected",
+    "equivalent": true
+  },
+  {
+    "key": "m301",
+    "file": "checkout/refunds.py",
+    "original": "    if amount_cents > remaining_cents:\n        raise ValueError(\"refund exceeds remaining refundable balance\")\n    order.refunded_cents += amount_cents\n",
+    "replacement": "    if amount_cents >= order.total_cents:\n        raise ValueError(\"refund exceeds remaining refundable balance\")\n    order.refunded_cents = amount_cents\n",
+    "rationale": "Checks the original total with a strict boundary and overwrites accumulated refunds",
+    "style": "state",
+    "parents": [
+      "m201",
+      "m202"
+    ],
+    "status": "survived",
+    "order": "Cover sequential refund boundaries in checkout/refunds.py. Assert that a second refund above the remaining balance raises, and that an exact remaining refund updates the cumulative total."
+  },
+  {
+    "key": "m302",
+    "file": "checkout/refunds.py",
+    "original": "        amount_cents=amount_cents,\n        remaining_cents=order.total_cents - order.refunded_cents,\n",
+    "replacement": "        amount_cents=amount_cents,\n        remaining_cents=remaining_cents,\n",
+    "rationale": "Reports pre-refund remaining_cents on RefundReceipt instead of post-refund balance because existing test only checks partial_refund does not raise",
+    "style": "arithmetic",
+    "parents": [],
+    "status": "survived",
+    "order": "Cover the receipt balance in checkout/refunds.py. Assert that a partial refund reports the remaining amount after the refund."
+  },
+  {
+    "key": "m303",
+    "file": "checkout/refunds.py",
+    "original": "    is_final = order.refunded_cents == order.total_cents\n",
+    "replacement": "    is_final = order.refunded_cents > order.total_cents\n",
+    "rationale": "Never marks exact full refund as final",
+    "style": "boundary",
+    "parents": [],
+    "status": "survived",
+    "order": "Cover the final receipt flag in checkout/refunds.py when a refund reaches the exact remaining balance."
+  },
+  {
+    "key": "m304",
+    "file": "checkout/discounts.py",
+    "original": "    if coupon_cents < 0:\n        raise ValueError(\"coupon cannot be negative\")\n",
+    "replacement": "    if coupon_cents < -1000:\n        raise ValueError(\"coupon cannot be negative\")\n",
+    "rationale": "Weakens negative coupon check",
+    "style": "guard",
+    "parents": [],
+    "status": "killed"
+  }
+]

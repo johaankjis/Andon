@@ -1,50 +1,52 @@
 # Andon
 
-**Quality inspection for software factories.**
+Andon checks how well pytest detects plausible regressions in a Python change.
+It maps changed lines to covering tests, evaluates isolated mutations, and explains
+which behaviors need stronger assertions. Survivors change the targeting and
+specialist mix of later generations. A clean inspection describes what the tests
+caught in that run.
 
-Software factories turned off the lights: coding agents now write, test and ship code faster than any human can review it. A green test suite only proves the tests passed, not that they would catch a real bug. Andon is the inspection that works in the dark.
-
-When your coding agent says it is done, Andon releases a swarm of fast open models that try to break the change with realistic bugs: an off by one in refund math, a skipped auth check, a timezone flip. The swarm learns where your tests are weak and piles onto those lines. Any bug the tests miss pulls the andon cord. The line stops, the survivors go back to the builder as rework orders, and the change ships only when the tests catch everything.
-
-## How it works
-
-```
-spec ──▶ ASSEMBLY ──▶ INSPECTION ──▶ SHIP
-         (Claude via    (Andon swarm on     ▲
-          Nexus)         Fireworks          │
-            ▲            Ultra-fast)        │
-            │                │              │
-            └── rework ◀── CORD PULLED      │
-                orders     (survivors) ─────┘ after 2 rounds: escalate to a human
-```
-
-* **Frontier model builds, open swarm inspects.** Two different systems, so they do not share blind spots.
-* **A real swarm.** Attackers share a scent board, survivors breed harder bugs, and specialist attack styles emerge from results.
-* **Fast enough to sit inside the agent's turn.** Several generations of 40 attacks run in seconds on Ultra-fast.
-* **Proof of done.** Every inspected change gets a receipt: attacks, survivors, seconds, cost.
-
-## Quick start
+## Run locally
 
 ```bash
-cp .env.example .env          # add FIREWORKS_API_KEY and model ids
 uv sync
-uv run andon run --repo demo/checkout --base HEAD~1
-uv run andon serve & (cd dashboard && npm i && npm run dev)
+npm --prefix dashboard ci
+uv run python scripts/mock_demo.py --serve
 ```
 
-## Docs
+Open the URL printed by Vite. The demo runs a green but incomplete payments suite,
+reports the missed refund boundaries, applies additional tests in a disposable Git
+checkout, and inspects the change again. The dashboard labels simulated inference.
+The receipts report local execution measurements.
 
-| File | What it covers |
-|---|---|
-| `AGENTS.md` | Rules for every coding agent working on this repo |
-| `docs/PRODUCT.md` | Problem, user, pitch, judging fit |
-| `docs/ARCHITECTURE.md` | Modules, data flow, contracts |
-| `docs/SWARM.md` | Scent board, breeding, specialists |
-| `docs/PROMPTS.md` | Model prompts and JSON contracts |
-| `docs/INTEGRATIONS.md` | Fireworks API, Nexus, agent hooks |
-| `docs/DASHBOARD.md` | Factory floor UI |
-| `docs/DEMO.md` | Demo repo, script, video plan |
-| `docs/TASKS.md` | Build plan and agent assignments |
-| `docs/DECISIONS.md` | Decision log |
+## Commands
+
+```bash
+uv run andon run --repo demo/checkout --base demo-base
+uv run andon gate
+uv run andon replay fixtures/events/mock-stopped.jsonl --speed 2
+uv run andon replay fixtures/events/mock-shipped.jsonl --speed 2
+uv run andon replay fixtures/events/mock-comparison.jsonl --speed 2
+uv run pytest
+uv run ruff check
+```
+
+Open the dashboard with `?compare=1` after replaying the shipped and comparison
+recordings. These are measured local fixture runs in mock inference mode.
+
+The Stop hook example is in [examples/claude-stop-hook.json](examples/claude-stop-hook.json).
+Place the entry in your project hook settings when you are ready to enable it.
+
+## Configuration
+
+Mock inference is the default. Copy `.env.example` to `.env` only when you need
+overrides. Live requests require explicit live mode, a Fireworks key, and model
+IDs from your account. See [docs/INTEGRATIONS.md](docs/INTEGRATIONS.md) for the
+Fireworks and Nexus setup and [docs/DECISIONS.md](docs/DECISIONS.md) for the
+reviewed fixture execution boundary.
+
+The event, mutation, and command contracts are in
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Current verification and known gaps
+are tracked in [docs/STATUS.md](docs/STATUS.md).
 
 Built for the Fireworks Ultra-fast Buildathon, December 2026.

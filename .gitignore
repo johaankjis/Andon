@@ -1,0 +1,13 @@
+.env
+.env.*
+!.env.example
+.andon/
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+node_modules/
+dashboard/dist/
+.DS_Store

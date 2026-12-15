@@ -1,0 +1,70 @@
+# Overnight status
+
+Phase 0 established on local branch `andon/overnight` from
+`7b5b16d4f617d1dac7243099ac2471390f3837a0`. Initial tree was clean and contained
+documentation only. `PROJECT_PROMPT.md` was absent. Python 3.11, uv, Node 24 and Git
+are available. The host denies namespace creation and has no bubblewrap on PATH.
+
+T3 advertises configured child-capable Codex, Antigravity and OpenCode instances.
+Claude Code is unauthenticated. Nexus and live Fireworks are pending user setup.
+
+Next checkpoint is parallel implementation from the shared foundation commit.
+
+## Wave 1
+
+Foundation commit `e071ac2d43385451847715396c45fbaeb6d9565c`.
+T3 delegation requested with worktree isolation for Codex `gpt-6.2-sol`,
+Antigravity `gemini-4-carbon`, and OpenCode `openrouter/recursive/flint-v1.1:free`.
+Claude Code launch is blocked by authentication. The manager is implementing
+inference transport, swarm coordination, gate orchestration, CLI, and demo integration.
+
+### Checkpoint after the first T3 wait
+
+- Manager integration branch: `andon/overnight` at `313c182` before this checkpoint.
+- Antigravity is running on `t3/build-factory-floor-dashboard` from `e071ac2`.
+  <t3-thread://v2/214ef463-8ab8-4ced-aae2-db0dbf63011f/thread:delegated-task:command%3Amcp%3A2c99bb6d-3f19-474e-8188-581a2c14743d%3Adelegate-task%3Ac78e45ff-880c-4047-aa7c-d14d5046f0b6>
+- T3 prepared the execution worktree on `t3/implement-worker-interfaces` at
+  `313c182`, a descendant of the original foundation. The original worker
+  instruction required exact `e071ac2`, so confirm its disposition before
+  integrating. No OpenCode worktree was observed at this checkpoint.
+- The manager committed the Fireworks HTTP interface, reviewed-catalog swarm,
+  gate, CLI, demo runner and Stop hook sample. Initial verification was 11 Python
+  tests and Ruff green. The cross-module mock demo regression is present and
+  awaits execution infrastructure and demo fixtures.
+- On resumption, inspect existing worktrees and the delegated results before
+  assigning replacements. Integrate worker commits, adapt interfaces and fixture
+  paths, run stop/rework/ship, record generated events and complete review.
+
+### Dashboard integration
+
+Antigravity completed the dashboard at `708769b9a0affc86145c958118d92d866dfeb1c6`.
+Integrated as `f9bdf92`. The manager upgraded Vitest to clear npm advisories.
+Type checking, 11 frontend tests, production build, formatting, and npm audit
+passed. The browser transport awaits verification against generated backend events.
+
+Codex execution worker moved its isolated checkout to the verified foundation
+commit on `t3/implement-worker-interfaces-e071ac2`. Focused verification is in
+progress. <t3-thread://v2/214ef463-8ab8-4ced-aae2-db0dbf63011f/thread:delegated-task:command%3Amcp%3A2c99bb6d-3f19-474e-8188-581a2c14743d%3Adelegate-task%3A44f73c91-8901-4a85-a079-51c6bbd9027a>
+T3 also created `t3/checkout-cents-mutation-catalog` for the OpenCode demo.
+
+Next: integrate execution and demo commits, review the runnable checkout snapshots,
+pin both exact SHA-256 digests, and run the integration test before recording logs.
+
+### Execution integration
+
+Codex completed on `t3/implement-worker-interfaces-e071ac2` at
+`56951962e25820fbc04b36e69416f255dab68880`, following `d1bb29d`. The manager
+integrated both commits as `56182bc` and `81c5429`. The active branch contains
+the backend, dashboard and gate. The manager verified 29 Python tests and 11
+frontend tests, including baseline failure, selected test outcomes, environment
+sanitization, SSE reconnect, and explicit recording labels. The dedicated mock
+demo test awaits the checkout worker. Exact fixture trust pins and recorded
+runtime events remain to be added. No live Fireworks requests have run.
+
+### Demo worker checkpoint
+
+OpenCode `openrouter/recursive/flint-v1.1:free` is still running.
+<t3-thread://v2/214ef463-8ab8-4ced-aae2-db0dbf63011f/thread:delegated-task:command%3Amcp%3A2c99bb6d-3f19-474e-8188-581a2c14743d%3Adelegate-task%3Ae55cd774-632a-43ec-9212-52295ee305b8>
+The manager verified replay through the actual local HTTP server, history and SSE
+using the bundled dashboard fixtures. The handoff is drafted. Next action is to
+integrate the checkout commit and run the real mock scenario.

@@ -19,3 +19,29 @@ Why: the builder must fix the tests, not apply our mutant; avoids leaking bugs i
 
 ## D5, 2026-12-15: The gate fails open on internal errors
 Why: a broken inspector must never trap an agent in a loop. Errors are loud on stderr and in the receipt.
+
+## D6, 2026-12-15: Mock first, with explicit unverified verdicts
+
+Mock inference is the local default and produces no live token or cost claims. Every
+run identifies its inference mode in run metadata. Additive event data keys carry
+mode, instrumentation and diagnostics while preserving the envelope and event names.
+A red baseline, uncovered changed executable lines, empty evaluated population, or
+infrastructure failures that compromise a clean result produce an unverified receipt.
+The Claude hook fails open on inspector errors. Standalone inspection exits 4.
+
+## D7, 2026-12-15: Reviewed business-logic mutations on this host
+
+This host has no bubblewrap and denies unprivileged namespace creation. The local
+demo uses reviewed deterministic checkout mutations. Scope the model path to
+ordinary business-logic regressions, including refund arithmetic and boundaries.
+Use a reviewed catalog for execution on hosts without stronger isolation. Arbitrary
+model output cannot authorize a subprocess on those hosts. Live model experiments
+and Nexus setup require the user's configured accounts.
+
+## D8, 2026-12-15. Re-evaluate survivors after test rework
+
+A later gate run loads the previous same-task receipt. A standalone run can
+supply one via `ANDON_RECHECK_RECEIPT`. The swarm schedules matching reviewed
+survivors even if their original parents would no longer survive. Rework
+text remains deduplicated by changed range and specialist style. Receipts
+retain every surviving mutation so the next run can test each one.

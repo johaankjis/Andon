@@ -11,22 +11,22 @@ Schedule (US Eastern): build Tue Dec 15 and Wed Dec 16, **rest day Thu Dec 17**,
 ## Phase 0: prove the risky part (Tue Dec 15)
 
 ### T0 Human setup (`human`)
-- [ ] Repo created, these docs committed
+- [x] Repo created, these docs committed
 - [ ] Nexus installed, each agent tool signed in through Nexus
 - [ ] Fireworks API key in `.env`, first Ultra-fast daily challenge submitted
 - [ ] Register on HackerSquad with the Nexus email
 
 ### T1 Project skeleton (`opencode`)
 Files: `pyproject.toml`, `andon/__init__.py`, `andon/config.py`, `andon/cli.py` (stubs), `.env.example` check, `.gitignore`, `ruff` config, `tests/test_smoke.py`
-- [ ] `uv sync` and `uv run andon --help` work
-- [ ] `config.py` loads every variable in `.env.example` with defaults from `SWARM.md`
+- [x] `uv sync` and `uv run andon --help` work
+- [x] `config.py` loads every variable in `.env.example` with defaults from `SWARM.md`
 Depends on: nothing
 
 ### T2 Fireworks client (`claude`)
 Files: `andon/llm.py`, `tests/test_llm.py`
-- [ ] async JSON completion with pydantic validation, semaphore, retry, per call deadline
-- [ ] usage, latency and cost accumulated per run
-- [ ] tests use `respx` to mock HTTP
+- [x] async JSON completion with pydantic validation, semaphore, retry, per call deadline
+- [x] usage, latency and cost accumulated per run
+- [x] tests mock HTTP in-process with `httpx.MockTransport`
 Depends on: T1
 
 ### T3 Spike: one mutant end to end (`claude`)
@@ -37,7 +37,7 @@ Depends on: T2, T4 (minimal)
 
 ### T4 Demo target service (`opencode`)
 Files: `demo/checkout/**`
-- [ ] service and weak tests exactly as in `DEMO.md`, suite under 2 s, all green
+- [x] service and weak tests exactly as in `DEMO.md`, suite under 2 s, all green
 - [ ] base commit tagged `demo-base`
 Depends on: T1
 
@@ -45,29 +45,29 @@ Depends on: T1
 
 ### T5 Diff, coverage map, sandbox (`codex`)
 Files: `andon/diff.py`, `andon/coverage_map.py`, `andon/sandbox.py`, tests
-- [ ] changed hunks from `git diff base` including untracked files
-- [ ] line to tests map via `pytest --cov --cov-context=test`, cached per base commit
-- [ ] sandbox copy + apply + run selected tests in a process pool, timeout handling, baseline green check
+- [x] changed hunks from `git diff base` including untracked files
+- [x] line to tests map via `pytest --cov --cov-context=test`, cached by runnable snapshot and diff
+- [x] sandbox copy, patch and selected tests in bounded concurrent subprocesses, timeout handling and baseline check
 Depends on: T1, T4
 
 ### T6 Swarm engine and gate (`claude`)
 Files: `andon/swarm/**`, `andon/gate.py`, tests
 - [ ] attacker, judge (validity, dedup, equivalence), scent board, specialists, breeder exactly per `SWARM.md`
-- [ ] gate verdicts and exit codes per `ARCHITECTURE.md`, rework round state in `.andon/state.json`
-- [ ] `.claude/settings.json` Stop hook installed per `INTEGRATIONS.md`
-- [ ] unit tests for scent math and specialist weights with fixed seeds
+- [x] gate verdicts and exit codes per `ARCHITECTURE.md`, rework round state in `.andon/state.json`
+- [x] Stop hook sample provided for manual use per overnight scope
+- [x] unit tests for scent math and specialist weights with fixed seeds
 Depends on: T2, T5
 
 ### T7 Events, receipts, server (`codex`)
 Files: `andon/events.py`, `andon/receipt.py`, `andon/server.py`, `andon replay`, tests
-- [ ] JSONL writer and SSE fan out, `GET /runs`, `GET /runs/{id}`
-- [ ] receipt md + json with all metrics
-- [ ] `andon replay` streams a fixture with timing
+- [x] JSONL writer and SSE fan out, `GET /runs`, `GET /runs/{id}`
+- [x] receipt md + json with all metrics
+- [x] `andon replay` streams a fixture with timing
 Depends on: T1 (can start against the schema before T6 is done)
 
 ### T8 Dashboard from fixtures (`antigravity`)
 Files: `dashboard/**`, `fixtures/events/demo_run.jsonl` (hand written first version)
-- [ ] layout and key moments per `DASHBOARD.md`, driven by replay
+- [x] layout and key moments per `DASHBOARD.md`, driven by replay
 - [ ] screenshot attached in notes
 Depends on: T7 replay (can mock SSE until then)
 
@@ -90,7 +90,7 @@ Depends on: T6, T7
 
 ### T11 Compare mode and metrics (`antigravity` UI, `codex` backend)
 - [ ] `--no-ultra` run recorded, `?compare=1` shows both
-- [ ] yield, escape rate, cost, open model share on the receipt card
+- [x] yield, escape rate, cost, open model share on the receipt card
 
 ### T12 Stretch: defender swarm (`claude`)
 Only if T9 is solid by Saturday noon. Per `SWARM.md`.
@@ -105,3 +105,19 @@ Only if T9 is solid by Saturday noon. Per `SWARM.md`.
 ## Requests
 
 Agents: add cross task requests here as `- [ ] (from Tn to Tm) what you need`.
+
+## Overnight assignments
+
+2026-12-15. Integrated the reviewed-catalog mock loop, captured runtime recordings
+for stopped, shipped and mock comparison runs, and verified generated events in
+the dashboard reducer. The live Fireworks and Nexus checks require configured
+accounts. The live model client currently ranks reviewed candidates and handles
+judgment and rework. Open-ended source generation is outside the verified path.
+
+
+- [x] Foundation and shared interfaces, owned by the manager.
+- [x] T5 and T7 execution and event infrastructure, owned by the isolated Codex worker.
+- [x] T8 and T11 dashboard, owned by the isolated Antigravity worker.
+- [x] T4 fixture and demonstration service, owned by the isolated OpenCode worker.
+- [ ] T2 and T6 swarm and gate, owned by the manager while Claude Code authentication is unavailable.
+- [ ] Integration, mock recordings, verification, and handoff, owned by the manager.

@@ -4,10 +4,13 @@ import argparse
 import json
 import os
 import shutil
+import signal
 import subprocess
 import sys
+from contextlib import ExitStack
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from time import sleep
 
 ROOT = Path(__file__).resolve().parents[1]
 DEMO = ROOT / "demo" / "checkout"
@@ -85,23 +88,64 @@ def demo_run(repo: Path, output: Path, expected: str, code: int, compare: bool =
     return output / "events" / (body["run_id"] + ".jsonl")
 
 
+def stop(process: subprocess.Popen) -> None:
+    try:
+        os.killpg(process.pid, signal.SIGTERM)
+    except ProcessLookupError:
+        pass
+    try:
+        process.wait(timeout=5)
+    except subprocess.TimeoutExpired:
+        os.killpg(process.pid, signal.SIGKILL)
+        process.wait()
+
+
+def serve_demo(output: Path, stack: ExitStack) -> tuple[subprocess.Popen, subprocess.Popen]:
+    environment = {**os.environ, "ANDON_DATA_DIR": str(output.resolve())}
+    backend = subprocess.Popen(
+        [sys.executable, "-m", "andon", "serve"],
+        cwd=ROOT,
+        env=environment,
+        start_new_session=True,
+    )
+    stack.callback(stop, backend)
+    frontend = subprocess.Popen(
+        ["npm", "run", "dev", "--", "--strictPort"],
+        cwd=ROOT / "dashboard",
+        start_new_session=True,
+    )
+    stack.callback(stop, frontend)
+    return backend, frontend
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, default=ROOT / ".andon")
     parser.add_argument("--record", type=Path, help="Copy generated JSONL files to this directory")
+    parser.add_argument("--serve", action="store_true", help="Keep the local dashboard open")
     args = parser.parse_args()
-    with TemporaryDirectory(prefix="andon-demo-") as work:
-        repo = Path(work) / "checkout"
-        prepare(repo)
-        stopped = demo_run(repo, args.output, "cord", 1)
-        print("Applying the demonstration test-only rework.")
-        source = repo / "scenarios" / "refund_rework.py"
-        shutil.copyfile(source, repo / "tests" / "test_refund_rework.py")
-        shipped = demo_run(repo, args.output, "pass", 0)
-    if args.record:
-        args.record.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(stopped, args.record / "mock-stopped.jsonl")
-        shutil.copyfile(shipped, args.record / "mock-shipped.jsonl")
+    with ExitStack() as stack:
+        services = serve_demo(args.output, stack) if args.serve else ()
+        with TemporaryDirectory(prefix="andon-demo-") as work:
+            repo = Path(work) / "checkout"
+            prepare(repo)
+            stopped = demo_run(repo, args.output, "cord", 1)
+            print("Applying the demonstration test-only rework.", flush=True)
+            source = repo / "scenarios" / "refund_rework.py"
+            shutil.copyfile(source, repo / "tests" / "test_refund_rework.py")
+            shipped = demo_run(repo, args.output, "pass", 0)
+        if args.record:
+            args.record.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(stopped, args.record / "mock-stopped.jsonl")
+            shutil.copyfile(shipped, args.record / "mock-shipped.jsonl")
+        try:
+            while services:
+                for service in services:
+                    if service.poll() is not None:
+                        raise RuntimeError(f"A local service exited with code {service.returncode}")
+                sleep(0.5)
+        except KeyboardInterrupt:
+            pass
 
 
 if __name__ == "__main__":

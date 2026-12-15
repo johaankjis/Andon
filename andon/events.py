@@ -159,6 +159,8 @@ class EventLog:
                 ids[event.run_id] = f"r_{uuid4().hex}"
             target = ids[event.run_id]
             data = event.data
+            if event.type == "run.started":
+                data = {**data, "recorded": True}
             if event.type == "ticket.stage" and data.get("ticket_id") == event.run_id:
                 data = {**data, "ticket_id": target}
             await self.emit(target, event.type, data)

@@ -569,6 +569,7 @@ function applySingleEvent(
 
       nextRun = {
         ...nextRun,
+        recorded: data.recorded === true || nextRun.recorded,
         repo: asString(data.repo, nextRun.repo),
         base: asString(data.base, nextRun.base),
         task: asString(data.task, nextRun.task),
@@ -1044,6 +1045,7 @@ function hydrateRunsList(state: DashboardState, raw: unknown): DashboardState {
 
     nextRunsById[runId] = {
       ...base,
+      recorded: obj.recorded === true || base.recorded,
       repo: asString(obj.repo, base.repo),
       base: asString(obj.base, base.base),
       task: asString(obj.task, base.task),
@@ -1162,6 +1164,10 @@ function hydrateRunDetail(
 
   const updatedRun: RunState = {
     ...existing,
+    recorded:
+      obj.recorded === true ||
+      startedData.recorded === true ||
+      existing.recorded,
     repo: asString(obj.repo ?? startedData.repo, existing.repo),
     base: asString(obj.base ?? startedData.base, existing.base),
     task: asString(obj.task ?? startedData.task, existing.task),

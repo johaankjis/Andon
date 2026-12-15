@@ -124,6 +124,7 @@ export type LineStatus =
 export interface RunState {
   runId: string;
   source: RunSource;
+  recorded?: boolean;
   repo: string;
   base: string;
   task: string;

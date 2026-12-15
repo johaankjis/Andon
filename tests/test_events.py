@@ -59,6 +59,7 @@ async def test_replay_resets_ids_preserves_cross_run_order_and_scales_delays(tmp
     assert delays == [0.5, 1.0]
     history = await log.read_runs()
     assert [event.seq for event in history[a]] == [1, 2]
+    assert history[a][0].data["recorded"] is True
     assert history[a][1].data["ticket_id"] == a
     assert history[a][0].ts <= history[b][0].ts <= history[a][1].ts
     with pytest.raises(ValueError, match="positive"):

@@ -91,9 +91,11 @@ export const TopBar: React.FC<TopBarProps> = ({
   const sourceLabel =
     modeSource === "fixture" || activeRun?.source === "fixture"
       ? "LOCAL FIXTURE"
-      : activeRun?.source === "history"
-        ? "SERVER HISTORY"
-        : "LIVE SSE";
+      : activeRun?.recorded
+        ? "RECORDED REPLAY"
+        : activeRun?.source === "history"
+          ? "SERVER HISTORY"
+          : "LIVE SSE";
 
   const sseBadge =
     connectionState === "connected"

@@ -25,6 +25,7 @@ def _summary(run_id: str, events: list[Event]) -> dict[str, Any]:
         "task": started.data.get("task"),
         "ultra": started.data.get("ultra"),
         "inference_mode": started.data.get("inference_mode"),
+        "recorded": started.data.get("recorded", False),
         "changed_lines": started.data.get("changed_lines"),
         "verdict": finished.data.get("verdict") if finished else None,
         "metrics": finished.data.get("metrics") if finished else None,

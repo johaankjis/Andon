@@ -10,16 +10,8 @@ caught in that run.
 
 ```bash
 uv sync
-uv run python scripts/mock_demo.py
-uv run andon serve
-```
-
-In another terminal:
-
-```bash
-cd dashboard
-npm ci
-npm run dev
+npm --prefix dashboard ci
+uv run python scripts/mock_demo.py --serve
 ```
 
 Open the URL printed by Vite. The demo runs a green but incomplete payments suite,
@@ -34,9 +26,13 @@ uv run andon run --repo demo/checkout --base demo-base
 uv run andon gate
 uv run andon replay fixtures/events/mock-stopped.jsonl --speed 2
 uv run andon replay fixtures/events/mock-shipped.jsonl --speed 2
+uv run andon replay fixtures/events/mock-comparison.jsonl --speed 2
 uv run pytest
 uv run ruff check
 ```
+
+Open the dashboard with `?compare=1` after replaying the shipped and comparison
+recordings. These are measured local fixture runs in mock inference mode.
 
 The Stop hook example is in [examples/claude-stop-hook.json](examples/claude-stop-hook.json).
 Place the entry in your project hook settings when you are ready to enable it.

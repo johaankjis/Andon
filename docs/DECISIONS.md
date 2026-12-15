@@ -37,3 +37,11 @@ ordinary business-logic regressions, including refund arithmetic and boundaries.
 Use a reviewed catalog for execution on hosts without stronger isolation. Arbitrary
 model output cannot authorize a subprocess on those hosts. Live model experiments
 and Nexus setup require the user's configured accounts.
+
+## D8, 2026-12-15. Re-evaluate survivors after test rework
+
+A later gate run loads the previous same-task receipt. A standalone run can
+supply one via `ANDON_RECHECK_RECEIPT`. The swarm schedules matching reviewed
+survivors even if their original parents would no longer survive. Rework
+text remains deduplicated by changed range and specialist style. Receipts
+retain every surviving mutation so the next run can test each one.

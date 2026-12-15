@@ -145,3 +145,14 @@ and returns 0 for infrastructure errors.
 
 Local runs keep event and receipt data in `.andon` by default. Set
 `ANDON_DATA_DIR` to the same location for the CLI and server.
+
+The gate retains the previous stopped run for the same task and commit.
+A subsequent inspection re-evaluates matching survivors from its receipt,
+including offspring whose parents are now killed. Set `ANDON_RECHECK_RECEIPT`
+to request the same behavior for a standalone run. Rechecks must match the
+reviewed catalog and current changed scope.
+
+The configured population is a per-generation limit. `gen.started.population`
+reports scheduled candidates, with `population_limit` reporting the configured
+limit. Finite fixture catalogs can schedule fewer than 40 candidates per wave.
+Receipt paths in events are relative to the event store's data directory.

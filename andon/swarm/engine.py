@@ -269,6 +269,7 @@ async def inspect_swarm(
                 specialists,
                 settings,
                 rng,
+                generation,
             )
             await emit(
                 "gen.started",

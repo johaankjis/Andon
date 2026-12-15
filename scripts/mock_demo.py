@@ -128,7 +128,7 @@ def serve_demo(output: Path, stack: ExitStack) -> tuple[subprocess.Popen, subpro
     )
     stack.callback(stop, backend)
     frontend = subprocess.Popen(
-        ["npm", "run", "dev", "--", "--strictPort"],
+        ["npm", "run", "dev", "--", "--strictPort", "--host", "127.0.0.1"],
         cwd=ROOT / "dashboard",
         start_new_session=True,
     )

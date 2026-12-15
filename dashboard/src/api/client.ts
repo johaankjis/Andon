@@ -19,7 +19,7 @@ export function resolveApiBaseUrl(): string {
     return "";
   }
 
-  return "http://localhost:8787";
+  return "http://127.0.0.1:8787";
 }
 
 export function parseSseEventPayload(rawData: string): EventEnvelope | null {

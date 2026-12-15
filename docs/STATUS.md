@@ -108,3 +108,29 @@ Final local checks passed 33 backend tests on Python 3.11 and 3.14, 22 demo
 tests, 12 frontend tests, lint, formatting, type checking, the production build,
 and npm audit. The final branch adds documentation to the reviewed source
 snapshot. Remaining work and setup are in `MORNING_HANDOFF.md`.
+
+## Phase 2 production readiness
+
+Started from clean `4a72848ed193296fdf02e84bdab1e7146ab38b4d`.
+The manager implemented structured live generation for bounded, ordinary
+business-rule edits, prior survivor retesting, deadlines, equivalence, and
+model-assisted escalation and crossover. The HTTP interface and mutation
+scheduler are exercised with mocked Fireworks responses. An unavailable live
+executor yields an unverified receipt before model traffic.
+
+- Rootless sandbox worker, Codex `gpt-6.2-sol`, branch
+  `t3/rootless-sandbox-executor`, started at `4a72848`.
+  <t3-thread://v2/214ef463-8ab8-4ced-aae2-db0dbf63011f/thread:delegated-task:command%3Amcp%3Ab3fd77a3-d743-458b-8bed-be3113c74f08%3Adelegate-task%3Ae2adc102-d6c9-4ccf-b117-aa8442c28e01>
+- Mixed diff worker, Codex `gpt-6.1-terra`, branch
+  `t3/fix-mixed-hunk-deletions`, started at `4a72848`.
+- Antigravity dashboard QA was requested in a separate read-only checkout.
+- Docker, Podman and bubblewrap are absent here. External Fireworks and Nexus
+  credentials remain pending human setup.
+- Existing 33 tests and three focused live-generation tests passed. The
+  three-generation local fixture benchmark completed at all four populations.
+  Raw output is in `.andon/phase2-benchmark.json` and must be copied into the
+  handoff. No live API calls or host permission changes were made.
+
+Next: integrate sandbox and mixed diff worker commits, evaluate remaining
+reliability and performance issues, run exact final independent review, and
+update the morning handoff with setup commands and actual measurements.

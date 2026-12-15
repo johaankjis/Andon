@@ -1,0 +1,109 @@
+import asyncio
+import random
+from time import perf_counter
+from typing import TypeVar
+
+import httpx
+from pydantic import BaseModel
+
+from andon.config import Settings
+from andon.models import Metrics
+
+Response = TypeVar("Response", bound=BaseModel)
+
+
+class InferenceError(RuntimeError):
+    """Inference failed or returned an invalid response."""
+
+
+class Fireworks:
+    def __init__(self, settings: Settings, *, transport: httpx.AsyncBaseTransport | None = None):
+        self.settings = settings
+        self.transport = transport
+        self.metrics = Metrics()
+        self.latency_ms = 0.0
+        self._inflight = 0
+        self._slots = asyncio.Semaphore(settings.max_inflight)
+
+    async def __aenter__(self):
+        key = self.settings.fireworks_api_key
+        if not key or not key.get_secret_value().strip():
+            raise InferenceError("FIREWORKS_API_KEY is required in live mode")
+        self.client = httpx.AsyncClient(
+            base_url=self.settings.fireworks_base_url.rstrip("/") + "/",
+            headers={"Authorization": f"Bearer {key.get_secret_value()}"},
+            http2=True,
+            timeout=self.settings.gen_deadline_ms / 1000,
+            transport=self.transport,
+            follow_redirects=False,
+            trust_env=False,
+        )
+        return self
+
+    async def __aexit__(self, *_):
+        await self.client.aclose()
+
+    async def complete(
+        self,
+        model: str,
+        prompt: str,
+        response: type[Response],
+        *,
+        temperature: float = 0,
+        max_tokens: int = 200,
+    ) -> Response:
+        if not model.strip():
+            raise InferenceError("Configure the required Fireworks model identifier")
+        payload = {
+            "model": model,
+            "messages": [{"role": "user", "content": prompt}],
+            "response_format": {"type": "json_object"},
+            "temperature": temperature,
+            "max_tokens": max_tokens,
+        }
+        try:
+            async with asyncio.timeout(self.settings.gen_deadline_ms / 1000):
+                for attempt in range(2):
+                    async with self._slots:
+                        self._inflight += 1
+                        self.metrics.max_concurrency = max(
+                            self.metrics.max_concurrency,
+                            self._inflight,
+                        )
+                        started = perf_counter()
+                        self.metrics.model_calls += 1
+                        try:
+                            result = await self.client.post("chat/completions", json=payload)
+                        finally:
+                            self._inflight -= 1
+                            self.latency_ms += (perf_counter() - started) * 1000
+                    if attempt == 0 and (result.status_code == 429 or result.status_code >= 500):
+                        await asyncio.sleep(0.2 + random.random() * 0.05)
+                        continue
+                    result.raise_for_status()
+                    body = result.json()
+                    self._usage(body.get("usage"))
+                    return response.model_validate_json(body["choices"][0]["message"]["content"])
+        except (
+            httpx.HTTPError,
+            TimeoutError,
+            ValueError,
+            TypeError,
+            AttributeError,
+            KeyError,
+            IndexError,
+        ) as exc:
+            raise InferenceError("Fireworks request failed or produced invalid JSON") from exc
+        raise InferenceError("Fireworks request failed")
+
+    def _usage(self, usage: object) -> None:
+        if not isinstance(usage, dict):
+            return
+        for field in ("prompt_tokens", "completion_tokens"):
+            value = usage.get(field)
+            if isinstance(value, int) and not isinstance(value, bool) and value >= 0:
+                setattr(self.metrics, field, (getattr(self.metrics, field) or 0) + value)
+        prices = self.settings.price_in_per_m, self.settings.price_out_per_m
+        tokens = self.metrics.prompt_tokens, self.metrics.completion_tokens
+        if all(value is not None for value in (*prices, *tokens)):
+            self.metrics.cost_usd = (tokens[0] * prices[0] + tokens[1] * prices[1]) / 1_000_000

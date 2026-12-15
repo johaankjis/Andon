@@ -35,7 +35,10 @@ def prepare(repo: Path) -> None:
     )
     refunds = source_file(repo, "checkout/refunds.py")
     current = refunds.read_bytes()
+    refund_tests = source_file(repo, "tests/test_refunds.py")
+    current_tests = refund_tests.read_bytes()
     refunds.write_bytes(source_file(repo, "scenarios/refunds_base.py").read_bytes())
+    refund_tests.write_bytes(source_file(repo, "scenarios/refund_tests_base.py").read_bytes())
     git(repo, "init", "--quiet", "--initial-branch=demo")
     git(repo, "add", ".")
     git(
@@ -50,9 +53,18 @@ def prepare(repo: Path) -> None:
         "Checkout before the partial refunds change",
     )
     refunds.write_bytes(current)
+    refund_tests.write_bytes(current_tests)
 
 
-def demo_run(repo: Path, output: Path, expected: str, code: int, compare: bool = False):
+def demo_run(
+    repo: Path,
+    output: Path,
+    expected: str,
+    code: int,
+    recheck: Path | None = None,
+    *,
+    no_ultra: bool = False,
+):
     environment = {
         **os.environ,
         "ANDON_INFERENCE_MODE": "mock",
@@ -71,8 +83,12 @@ def demo_run(repo: Path, output: Path, expected: str, code: int, compare: bool =
         "--task",
         TASK,
     ]
-    if compare:
+    if no_ultra:
         command.append("--no-ultra")
+    if recheck:
+        environment["ANDON_RECHECK_RECEIPT"] = str(recheck.resolve())
+    else:
+        environment.pop("ANDON_RECHECK_RECEIPT", None)
     completed = subprocess.run(
         command, cwd=ROOT, env=environment, capture_output=True, text=True, check=False
     )
@@ -125,6 +141,7 @@ def main() -> None:
     parser.add_argument("--output", type=Path, default=ROOT / ".andon")
     parser.add_argument("--record", type=Path, help="Copy generated JSONL files to this directory")
     parser.add_argument("--serve", action="store_true", help="Keep the local dashboard open")
+    parser.add_argument("--compare", action="store_true", help="Add a mock --no-ultra run")
     args = parser.parse_args()
     with ExitStack() as stack:
         services = serve_demo(args.output, stack) if args.serve else ()
@@ -133,16 +150,24 @@ def main() -> None:
             prepare(repo)
             stopped = demo_run(repo, args.output, "cord", 1)
             print("Applying the demonstration test-only rework.", flush=True)
-            source = source_file(repo, "scenarios/refund_rework.py")
+            source = source_file(repo, "rework/rework_refund_boundaries.py")
             destination = repo / "tests" / "test_refund_rework.py"
             if destination.parent.is_symlink() or destination.is_symlink():
                 raise ValueError("The demo rework destination must be a regular checkout path")
             shutil.copyfile(source, destination)
-            shipped = demo_run(repo, args.output, "pass", 0)
+            first_receipt = args.output / "receipts" / stopped.with_suffix(".json").name
+            shipped = demo_run(repo, args.output, "pass", 0, recheck=first_receipt)
+            comparison = (
+                demo_run(repo, args.output, "pass", 0, recheck=first_receipt, no_ultra=True)
+                if args.compare
+                else None
+            )
         if args.record:
             args.record.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(stopped, args.record / "mock-stopped.jsonl")
             shutil.copyfile(shipped, args.record / "mock-shipped.jsonl")
+            if comparison:
+                shutil.copyfile(comparison, args.record / "mock-comparison.jsonl")
         try:
             while services:
                 for service in services:

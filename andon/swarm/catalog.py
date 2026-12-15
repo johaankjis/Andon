@@ -13,6 +13,7 @@ class Candidate(BaseModel):
     key: str = ""
     parents: list[str] = Field(default_factory=list)
     equivalent: bool = False
+    seed_generation: int | None = Field(default=None, ge=1)
     order: str = ""
 
 

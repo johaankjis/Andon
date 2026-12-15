@@ -12,10 +12,10 @@ from uuid import uuid4
 from andon.config import Settings
 from andon.coverage_map import collect_coverage
 from andon.diff import read_hunks
-from andon.events import EventLog
-from andon.models import InspectionResult, Metrics, Verdict
+from andon.events import EventLog, check_run_id
+from andon.models import InspectionResult, Metrics, MutantStatus, Verdict
 from andon.receipt import write_receipt
-from andon.swarm.engine import inspect_swarm, survivors_for_rework
+from andon.swarm.engine import inspect_swarm
 
 
 def task_intent(repo: Path, explicit: str, settings: Settings) -> str:
@@ -46,20 +46,30 @@ class GateState:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
             yield
 
-    def round(self, key: str) -> int:
+    def _read(self, key: str) -> dict:
         if not self.path.exists():
-            return 0
+            return {}
         state = json.loads(self.path.read_text())
-        if state.get("key") != key:
-            return 0
-        value = state.get("round", 0)
+        if not isinstance(state, dict):
+            raise TypeError("Invalid gate state")
+        return state if state.get("key") == key else {}
+
+    def round(self, key: str) -> int:
+        value = self._read(key).get("round", 0)
         if not isinstance(value, int) or value < 0:
             raise ValueError("Invalid gate round state")
         return value
 
-    def write(self, key: str, round_number: int) -> None:
+    def prior_receipt(self, key: str) -> Path | None:
+        run_id = self._read(key).get("run_id")
+        if not run_id:
+            return None
+        path = self.root / "receipts" / f"{check_run_id(run_id)}.json"
+        return path if path.is_file() else None
+
+    def write(self, key: str, round_number: int, run_id: str | None = None) -> None:
         with NamedTemporaryFile(mode="w", dir=self.root, delete=False) as temporary:
-            json.dump({"key": key, "round": round_number}, temporary)
+            json.dump({"key": key, "round": round_number, "run_id": run_id}, temporary)
         try:
             os.replace(temporary.name, self.path)
         finally:
@@ -143,6 +153,11 @@ async def run_inspection(
             else:
                 result.uncovered = coverage.uncovered
                 began = perf_counter()
+                previous = None
+                if settings.recheck_receipt:
+                    previous = InspectionResult.model_validate_json(
+                        settings.recheck_receipt.read_bytes()
+                    )
                 swarm = await inspect_swarm(
                     repo,
                     hunks,
@@ -151,10 +166,13 @@ async def run_inspection(
                     settings,
                     ultra=ultra,
                     emit=emit,
+                    recheck=tuple(previous.survivors) if previous else (),
                 )
                 phases["generation_orchestration"] = (perf_counter() - began) * 1000
                 result.metrics = swarm.metrics
-                result.survivors = survivors_for_rework(swarm.mutants)
+                result.survivors = [
+                    mutant for mutant in swarm.mutants if mutant.status == MutantStatus.SURVIVED
+                ]
                 result.orders = swarm.orders
                 if result.survivors:
                     result.verdict = (
@@ -208,5 +226,11 @@ async def run_inspection(
             "message": result.message,
         },
     )
-    await emit("receipt.ready", {"path_md": str(md), "path_json": str(receipt_json)})
+    await emit(
+        "receipt.ready",
+        {
+            "path_md": str(md.relative_to(settings.data_dir)),
+            "path_json": str(receipt_json.relative_to(settings.data_dir)),
+        },
+    )
     return result, md

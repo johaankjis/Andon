@@ -90,6 +90,8 @@ def gate(hook: Annotated[str | None, typer.Option()] = None):
         state = GateState(settings.data_dir)
         with state.acquire():
             round_number = state.round(key)
+            if settings.recheck_receipt is None:
+                settings.recheck_receipt = state.prior_receipt(key)
             result, receipt = asyncio.run(
                 run_inspection(
                     repo,
@@ -106,7 +108,7 @@ def gate(hook: Annotated[str | None, typer.Option()] = None):
             if result.verdict == Verdict.PASS:
                 state.write(key, 0)
             elif result.verdict == Verdict.CORD:
-                state.write(key, result.round)
+                state.write(key, result.round, result.run_id)
     except (OSError, ValueError, TypeError, RuntimeError, subprocess.SubprocessError) as exc:
         typer.echo(f"Gate unverified: {exc}", err=True)
         raise typer.Exit(0 if claude else 4) from exc

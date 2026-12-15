@@ -21,7 +21,12 @@ from andon.diff import decode_source, source_file, source_lines
 from andon.models import Hunk, Mutant, MutantStatus
 
 # Each digest covers the complete runnable demo snapshot, including its mutation catalog.
-_REVIEWED_DEMO_SHA256: frozenset[str] = frozenset()
+_REVIEWED_DEMO_SHA256: frozenset[str] = frozenset(
+    {
+        "0c3874d646fd6386552807663ff436882df88a0417c70cbcc856f2281f7b50ec",
+        "5a21de6475864ea82399d69b43e2717163773bce06f19ff410fcef25d97f13a6",
+    }
+)
 _IGNORED = {
     ".git",
     ".andon",

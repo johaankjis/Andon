@@ -47,3 +47,17 @@ def test_mock_demo_stops_and_passes_after_rework(tmp_path):
         event["type"] == "mutant.proposed" and event["data"]["parent_ids"] for event in stopped
     )
     assert all(event["type"] != "mutant.survived" for event in shipped)
+
+    def fingerprints(trace, outcome):
+        outcomes = {event["data"]["id"] for event in trace if event["type"] == outcome}
+        return {
+            (data["file"], data["original"], data["replacement"])
+            for event in trace
+            if event["type"] == "mutant.proposed" and (data := event["data"])["id"] in outcomes
+        }
+
+    assert fingerprints(stopped, "mutant.survived") <= fingerprints(shipped, "mutant.killed")
+    assert any(
+        event["type"] == "mutant.proposed" and len(event["data"]["parent_ids"]) == 2
+        for event in stopped
+    )

@@ -60,41 +60,69 @@ def survivors_for_rework(results: list[Mutant]) -> list[Mutant]:
     return list(unique.values())
 
 
-def plan_generation(catalog, previous, seen, board, specialists, settings, rng, generation):
+def mutation_signature(mutant) -> tuple[str, str, str]:
+    return mutant.file, mutant.original, mutant.replacement
+
+
+def plan_generation(
+    catalog,
+    previous,
+    seen,
+    board,
+    specialists,
+    settings,
+    rng,
+    generation,
+    recheck=(),
+):
     parent_map = {
         key: mutant for key, mutant in previous.items() if mutant.status == MutantStatus.SURVIVED
     }
-    fresh = [item for item in catalog if not item.candidate.parents and item.key not in seen]
+    remaining = [item for item in catalog if item.key not in seen]
+    rechecks = [item for item in remaining if mutation_signature(item.candidate) in recheck][
+        : settings.population
+    ]
+    jobs = [(item, []) for item in rechecks]
+    remaining = [item for item in remaining if item not in rechecks]
     bred = [
         item
-        for item in catalog
-        if item.candidate.parents
-        and item.key not in seen
-        and all(key in parent_map for key in item.candidate.parents)
+        for item in remaining
+        if item.candidate.parents and all(key in parent_map for key in item.candidate.parents)
     ]
     rng.shuffle(bred)
-    breeding_count = min(len(bred), round(settings.breed_share * settings.population))
-    jobs = [
+    breeding_count = min(
+        len(bred),
+        settings.population - len(jobs),
+        round(settings.breed_share * settings.population),
+    )
+    jobs.extend(
         (item, [parent_map[key].id for key in item.candidate.parents])
         for item in bred[:breeding_count]
-    ]
-    targets = board.targets(settings.population, settings.explore, rng)
+    )
+    fresh = [item for item in remaining if not item.candidate.parents]
     available = settings.generations - generation + 1
     fresh_count = min(settings.population - len(jobs), math.ceil(len(fresh) / available))
+    eligible = [
+        item
+        for item in fresh
+        if item.candidate.seed_generation is None or item.candidate.seed_generation <= generation
+    ]
+    targets = board.targets(settings.population, settings.explore, rng)
     for file, line in targets[:fresh_count]:
-        if not fresh:
+        if not eligible:
             break
         style = specialists.choose(rng)
         selected = min(
-            fresh,
+            eligible,
             key=lambda item: (
+                item.candidate.seed_generation is None,
                 item.candidate.file != file,
                 item.candidate.style != style,
                 abs(item.line_start - line),
             ),
         )
         jobs.append((selected, []))
-        fresh.remove(selected)
+        eligible.remove(selected)
     return jobs, targets
 
 
@@ -107,8 +135,11 @@ async def inspect_swarm(
     *,
     ultra: bool,
     emit: Callable[[str, dict], Awaitable],
+    recheck: tuple[Mutant, ...] = (),
 ) -> SwarmResult:
     catalog = load_catalog(coverage.reviewed_catalog, hunks)
+    requested = {mutation_signature(mutant) for mutant in recheck}
+    matching = {mutation_signature(item.candidate) for item in catalog} & requested
     board = ScentBoard(hunks)
     specialists = Specialists()
     rng = random.Random(settings.seed)
@@ -270,12 +301,14 @@ async def inspect_swarm(
                 settings,
                 rng,
                 generation,
+                matching,
             )
             await emit(
                 "gen.started",
                 {
                     "generation": generation,
-                    "population": settings.population,
+                    "population": len(jobs),
+                    "population_limit": settings.population,
                     "target_lines": [f"{file}:{line}" for file, line in targets],
                 },
             )
@@ -373,5 +406,12 @@ async def inspect_swarm(
                 client.metrics.max_concurrency,
             )
             local_latencies["model_requests"] = client.latency_ms
+    completed = {
+        mutation_signature(mutant)
+        for mutant in state.mutants
+        if mutant.status in (MutantStatus.KILLED, MutantStatus.SURVIVED)
+    }
+    if matching - completed and not state.message:
+        state.message = "A previously surviving mutant could not be re-evaluated."
     state.metrics.phase_ms.update(local_latencies)
     return state

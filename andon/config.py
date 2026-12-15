@@ -12,6 +12,7 @@ class Settings(BaseSettings):
     data_dir: Path = Field(Path(".andon"), alias="ANDON_DATA_DIR")
     mock_latency_ms: int = Field(0, ge=0, alias="ANDON_MOCK_LATENCY_MS")
     seed: int = Field(0, alias="ANDON_SEED")
+    recheck_receipt: Path | None = Field(None, alias="ANDON_RECHECK_RECEIPT")
     task: str = Field("", alias="ANDON_TASK")
     generations: int = Field(3, gt=0, alias="ANDON_GENERATIONS")
     population: int = Field(40, gt=0, alias="ANDON_POPULATION")

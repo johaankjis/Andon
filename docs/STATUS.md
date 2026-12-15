@@ -68,3 +68,20 @@ OpenCode `openrouter/recursive/flint-v1.1:free` is still running.
 The manager verified replay through the actual local HTTP server, history and SSE
 using the bundled dashboard fixtures. The handoff is drafted. Next action is to
 integrate the checkout commit and run the real mock scenario.
+
+### Complete mock loop
+
+Integrated OpenCode checkout `c2c8c0d289822690b8ea2f5f961f98c3a5e57758`
+as `e58940d`. The local `demo-base` tag points to
+`f10765a35c5cf1a1399d4732911aaedc18d83680`. The reviewed mock run stopped with
+seven survivors and demonstrated survivor deposits, specialist adaptation, a
+single-parent variant and a two-parent crossover. The reworked run killed all
+eleven evaluated mutations, including all seven previous survivors.
+
+The source review snapshot is `6951aff7ec2b48fd2ed36306db18be9f8cdaaa30`. Its
+fresh T3 worktree checkout is `t3/review-andon-commit`. Review findings are pending.
+The generated recordings are in `fixtures/events`; frontend integration tests
+exercise the generated data. 31 Python tests, 22 demo tests and 12 frontend
+tests passed alongside linting, type checking and the dashboard build. The
+one-command launcher passed the local HTTP and SSE smoke check with three
+generated runs and receipts.

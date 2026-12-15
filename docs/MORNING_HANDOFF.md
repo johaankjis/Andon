@@ -6,8 +6,10 @@ The local integration branch is `andon/overnight`. It contains a Python
 inspection CLI, reviewed-fixture execution, an adaptive swarm, a Claude Code
 Stop-hook example, JSONL receipts and events, a FastAPI event server, and a
 React dashboard. The checkout demonstration and its generated recordings are
-the current integration checkpoint. No remote changes or paid inference
-requests were made.
+verified through the stop, test-only rework, and passing reinspection. The
+weak tests missed seven of eleven evaluated mutations. The revised suite killed
+all seven on reinspection, including both the one-parent and two-parent variants.
+No remote changes or paid inference requests were made.
 
 ## Application readiness
 
@@ -18,13 +20,13 @@ requests were made.
 | Diff and coverage | Verified | Scoped Git changes, exact pytest node IDs, snapshot-keyed baseline cache and uncovered lines |
 | Sandbox | Verified for reviewed fixtures | Separate workspaces, bounded subprocesses, limited environment and digest-based fixture admission |
 | Swarm | Mock-tested | Seeded scent and specialist adaptation, catalog-based candidates, deduplication and survivor lineage |
-| Gate | Verified in focused tests | Red baseline remains unverified, exit-code mapping and Claude fail-open behavior |
+| Gate | Verified locally | Red baseline, cord exit 2, round persistence, escalation and automatic retesting of matching survivors |
 | Events and receipts | Verified | JSONL persistence, sequence IDs, replay and Markdown plus JSON output |
 | Backend API | Verified | History, details and SSE including reconnect |
-| Dashboard | Verified in frontend tests | Production build, event reducer, history, fixture player, comparison and replay labels |
-| Demo | Integration pending | Checkout package, snapshot pins and real mock-run recordings |
-| Testing | In progress | Integrated focused regression and static analysis passed. End-to-end mock regression pending |
-| Documentation | In progress | Workflow and configuration are documented. Final checks and review evidence pending |
+| Dashboard | Verified in frontend tests | Production build, history, playback, comparison and replay labels. The reducer consumes the actual CLI recordings |
+| Demo | Verified | Reviewed digests for weak and reworked checkout, baseline tag, three actual mock recordings |
+| Testing | Verified | Python, checkout, frontend and end-to-end mock regressions pass |
+| Documentation | Ready for local use | Startup, replay, settings, scope and workflow are documented |
 
 ## How to run
 
@@ -46,7 +48,7 @@ Run the mock demo once or start both local services with it.
 
 ```bash
 uv run python scripts/mock_demo.py
-uv run python scripts/mock_demo.py --serve
+uv run python scripts/mock_demo.py --serve --compare
 ```
 
 Replay recorded runs into the server's event directory.
@@ -54,12 +56,14 @@ Replay recorded runs into the server's event directory.
 ```bash
 uv run andon replay fixtures/events/mock-stopped.jsonl --speed 2
 uv run andon replay fixtures/events/mock-shipped.jsonl --speed 2
+uv run andon replay fixtures/events/mock-comparison.jsonl --speed 2
 ```
 
 Run the regression checks.
 
 ```bash
 uv run pytest -q
+uv run pytest -q demo/checkout/tests demo/checkout/rework/rework_refund_boundaries.py
 uv run ruff check
 npm --prefix dashboard run typecheck
 npm --prefix dashboard test
@@ -86,10 +90,33 @@ npm --prefix dashboard audit --audit-level=moderate
 
 ## Verification and limits
 
-The manager ran 29 focused Python tests, Ruff, 11 dashboard tests, the TypeScript
-check, the production build and formatting checks. The npm audit was clean
-after the Vitest update. The local HTTP smoke replayed both dashboard fixtures
-and validated run history, detail and SSE. It used bundled dashboard data.
+The manager verified 31 Python tests, 22 checkout and rework tests, and 12
+dashboard tests. TypeScript checking, the production build, Ruff, Prettier, and
+npm audit passed. The direct CLI inspection against `demo-base` stopped with
+seven survivors. The generated frontend test checks the same event envelopes
+including crossover, rework, receipts and the comparison flag. The one-command
+launcher served the dashboard on port 5173 and the API on port 8787. An HTTP
+check received the three generated runs, their receipts and the SSE stream.
+
+### Measured local mock runs
+
+All three recordings used the deterministic checkout catalog and no Fireworks
+requests. Times are measured on the local host. The no-Ultra example reused the
+green reworked baseline coverage cache.
+
+| Recording | Verdict | Evaluated | Killed | Survived | Wall time | First verdict |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| `mock-stopped.jsonl` | Cord | 11 | 4 | 7 | 1.329 s | 0.714 s |
+| `mock-shipped.jsonl` | Pass | 11 | 11 | 0 | 1.609 s | 0.799 s |
+| `mock-comparison.jsonl` | Pass | 11 | 11 | 0 | 1.141 s | 0.320 s |
+
+Peak observed test concurrency was four. On the stopped recording, diff
+processing took 7.4 ms, baseline coverage took 438 ms, and generation
+orchestration took 881 ms. Across concurrent mutant workers, snapshot copying
+totaled 113 ms, Python process startup 17 ms, and selected pytest execution
+2,918 ms. Validation totaled 7 ms and event writes 50 ms. Worker measurements
+overlap. Test execution accounted for more local work than copying or startup.
+The temporary workspaces reuse the installed environment.
 
 The host denies unprivileged namespaces and has no bubblewrap. The fallback
 executes only a reviewed fixture tree whose complete runnable content matches
@@ -108,10 +135,18 @@ telemetry and Ultra-fast speed targets have not been measured.
   at `56951962e25820fbc04b36e69416f255dab68880`.
   <t3-thread://v2/214ef463-8ab8-4ced-aae2-db0dbf63011f/thread:delegated-task:command%3Amcp%3A2c99bb6d-3f19-474e-8188-581a2c14743d%3Adelegate-task%3A44f73c91-8901-4a85-a079-51c6bbd9027a>
 
-## Remaining priorities
+- Checkout OpenCode `openrouter/recursive/flint-v1.1:free`. Branch
+  `t3/checkout-cents-mutation-catalog` at `c2c8c0d289822690b8ea2f5f961f98c3a5e57758`.
+  <t3-thread://v2/214ef463-8ab8-4ced-aae2-db0dbf63011f/thread:delegated-task:command%3Amcp%3A2c99bb6d-3f19-474e-8188-581a2c14743d%3Adelegate-task%3Ae55cd774-632a-43ec-9212-52295ee305b8>
+- Local baseline tag `demo-base` at `f10765a35c5cf1a1399d4732911aaedc18d83680`.
+- Independent review requested on exact commit
+  `6951aff7ec2b48fd2ed36306db18be9f8cdaaa30` in a fresh Codex worktree.
+  Findings are pending.
 
-1. Integrate reviewed checkout fixtures and verify the stop, rework and ship sequence.
-2. Record actual mock outputs and review the exact integrated commit in an isolated checkout.
-3. Configure Fireworks and verify the live model path with your authorized deployments.
-4. Configure Nexus and connect the Claude Code project Stop hook.
-5. Measure real Ultra-fast latency and cost, then rehearse the showcase against the recordings.
+## Morning priorities
+
+1. Configure Fireworks and verify live requests with your authorized deployments.
+2. Configure Nexus and connect the Claude Code project Stop hook.
+3. Verify stronger execution isolation before inspecting checkout variants beyond the reviewed fixtures.
+4. Measure live Ultra-fast latency, cost and open-model usage from actual provider data.
+5. Rehearse the showcase and record the dashboard with live service data when available.

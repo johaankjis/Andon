@@ -38,7 +38,7 @@ Depends on: T2, T4 (minimal)
 ### T4 Demo target service (`opencode`)
 Files: `demo/checkout/**`
 - [x] service and weak tests exactly as in `DEMO.md`, suite under 2 s, all green
-- [ ] base commit tagged `demo-base`
+- [x] base commit tagged `demo-base`
 Depends on: T1
 
 ## Phase 1: engine (Wed Dec 16)
@@ -120,4 +120,5 @@ judgment and rework. Open-ended source generation is outside the verified path.
 - [x] T8 and T11 dashboard, owned by the isolated Antigravity worker.
 - [x] T4 fixture and demonstration service, owned by the isolated OpenCode worker.
 - [ ] T2 and T6 swarm and gate, owned by the manager while Claude Code authentication is unavailable.
-- [ ] Integration, mock recordings, verification, and handoff, owned by the manager.
+- [x] Integration and generated mock recordings, owned by the manager.
+- [ ] Independent review and final handoff, owned by the manager.

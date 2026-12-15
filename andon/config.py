@@ -24,8 +24,15 @@ class Settings(BaseSettings):
     max_inflight: int = Field(32, gt=0, alias="ANDON_MAX_INFLIGHT")
     max_test_workers: int = Field(4, gt=0, alias="ANDON_MAX_TEST_WORKERS")
     gen_deadline_ms: int = Field(6000, gt=0, alias="ANDON_GEN_DEADLINE_MS")
-    baseline_timeout_s: float = Field(30, gt=0, alias="ANDON_BASELINE_TIMEOUT_S")
-    test_timeout_s: float = Field(5, gt=0, alias="ANDON_TEST_TIMEOUT_S")
+    baseline_timeout_s: float = Field(
+        30, gt=0, allow_inf_nan=False, alias="ANDON_BASELINE_TIMEOUT_S"
+    )
+    test_timeout_s: float = Field(5, gt=0, allow_inf_nan=False, alias="ANDON_TEST_TIMEOUT_S")
+    sandbox_backend: Literal["disabled", "rootless-docker"] = Field(
+        "disabled", alias="ANDON_SANDBOX_BACKEND"
+    )
+    sandbox_docker_socket: Path | None = Field(None, alias="ANDON_SANDBOX_DOCKER_SOCKET")
+    sandbox_image: str = Field("", alias="ANDON_SANDBOX_IMAGE")
     price_in_per_m: float | None = Field(None, ge=0, alias="ANDON_PRICE_IN_PER_M")
     price_out_per_m: float | None = Field(None, ge=0, alias="ANDON_PRICE_OUT_PER_M")
     fireworks_base_url: str = Field(

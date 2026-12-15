@@ -173,3 +173,33 @@ async def test_timeout_setup_failure_and_skip_are_errors(
     )
     assert result.status == MutantStatus.ERROR
     assert not result.killed_by
+
+
+def test_snapshot_rejects_symlink_directories(tmp_path):
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    (outside / "private.txt").write_text("fixture")
+    (repo / "linked-directory").symlink_to(outside, target_is_directory=True)
+    target = tmp_path / "snapshot"
+    with pytest.raises(ValueError, match="Unsupported workspace entry: linked-directory"):
+        sandbox.snapshot(repo, target)
+    assert not (target / "linked-directory").exists()
+
+
+@pytest.mark.parametrize(
+    "reports,code,message",
+    [
+        (b"[]", 0, "malformed test reports"),
+        (b"[0, [[1, null, {}, false]]]", 0, "malformed test reports"),
+        (b"[0, []]", 1, "exit code did not match"),
+        (None, 2, "infrastructure failed"),
+        (None, 5, "found no tests"),
+        (None, -9, "infrastructure failed"),
+    ],
+)
+def test_unverified_process_results_remain_errors(reports, code, message):
+    result = sandbox._test_result(reports, code, ["test_refunds.py::test_refund"])
+    assert message in result.message
+    assert not result.passed and not result.failed

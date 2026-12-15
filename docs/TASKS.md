@@ -137,3 +137,11 @@ mock loop passed on the re-reviewed integration snapshot.
 - [x] Review the exact final application commit and complete the handoff.
 - [ ] Verify real rootless Docker and Fireworks on the configured host.
 - [ ] Collect real Ultra-fast and standard comparison measurements.
+
+## Live activation
+
+- [x] Audit the reviewed checkpoint, effective settings, provider readiness, and host capacity.
+- [ ] Provision or identify an authorized rootless execution host and verify isolation locally.
+- [ ] Configure Fireworks deployments and verify Nexus builder routing.
+- [ ] Authorize and verify the first live mutation, then scale with separate approval.
+- [ ] Approve and demonstrate the Claude Code hook and compare verified deployments.

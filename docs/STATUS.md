@@ -152,3 +152,32 @@ formatting and audit. All five recorded runs replayed. The three-generation
 The available environment has no Docker runtime or Fireworks configuration.
 Live runtime, costs, provider telemetry, and Nexus routing require human
 setup. See `MORNING_HANDOFF.md` for exact operator commands and worker records.
+
+## Phase 3 live activation
+
+Readiness audit started on clean `andon/overnight` at
+`c0f3236089514429609f4c3560389b5ac42eefb6`. The diff from the independently
+reviewed `ade3d09b1668cddcbfca8dde32f6e0fa85432b8c` contained only
+`MORNING_HANDOFF.md`, `STATUS.md`, and `TASKS.md`. The local regression suite
+passed all 70 tests and Ruff passed. The project briefing file was absent.
+The in-repo product and integration docs supplied the project context.
+
+The local settings resolve to mock inference and a disabled sandbox. The
+ignored `.env` is absent. The Fireworks key, swarm, judge and standard model
+settings, pricing, and Docker socket and image settings are unset. The
+Fireworks endpoint resolves to the application default. The judge deployment
+also handles rework orders. Nexus routing is unverified. The local CLI is
+absent, T3 exposes no Nexus provider entry, and T3 reports Claude Code as
+unauthenticated.
+
+The workspace sees eight CPUs, 15 GiB RAM, about 12 GiB available during the
+audit, and 117 GiB free disk. This cgroup reports no direct CPU or memory cap.
+Andon defaults to four test workers and 32 inference requests in flight.
+The execution environment reports cgroup v2 but has no Docker CLI or local
+Docker socket. Its user-namespace probe returned `Operation not permitted`.
+
+Next step is selecting or provisioning the unprivileged rootless Docker
+execution host. Then verify the actual container controls with inert fixtures
+before configuring the first live smoke run. Stage 4 and higher workload
+sizes require explicit inference authorization. Live sandbox behavior and
+provider measurements remain pending.

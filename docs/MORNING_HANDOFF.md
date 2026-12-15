@@ -1,5 +1,27 @@
 # Andon morning handoff
 
+## Phase 3 readiness checkpoint
+
+The audit started on clean `andon/overnight` at
+`c0f3236089514429609f4c3560389b5ac42eefb6`. The application matches the
+independently reviewed commit `ade3d09b1668cddcbfca8dde32f6e0fa85432b8c`.
+All 70 local tests and Ruff passed.
+
+There is no configured Fireworks key or deployment ID in this environment.
+Andon uses `FIREWORKS_JUDGE_MODEL` for both equivalence and rework orders.
+Use the exact deployment IDs from the authorized account and confirm
+Ultra-fast entitlement separately. Nexus routing is unverified, and the
+configured Claude Code provider requires authentication.
+
+Start by identifying the rootless execution host. This workspace has no
+Docker CLI or socket, and the user-namespace probe is denied despite cgroup
+v2 support. The existing rootless setup commands below apply on a host where
+rootless Docker is supported. Once a host is available, verify container
+identity, file and credential visibility, network isolation, resource limits,
+timeout cleanup, and checkout integrity with inert inputs. The first live
+Fireworks smoke run requires separate authorization. See `STATUS.md` for
+the environment audit and available capacity.
+
 ## Phase 2 integration
 
 Baseline `4a72848ed193296fdf02e84bdab1e7146ab38b4d`. The application is on

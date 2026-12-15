@@ -1,0 +1,107 @@
+# Tasks
+
+Owners are defaults; reassign by editing this file. Agents pick the lowest numbered open task they own whose dependencies are done. Tick boxes as criteria pass and add a dated one line note.
+
+Owner key: `claude` (Claude Code via Nexus), `codex` (Codex via Nexus), `opencode` (OpenCode via Nexus), `antigravity`, `human`.
+
+Schedule (US Eastern): build Tue Dec 15 and Wed Dec 16, **rest day Thu Dec 17**, showcase Fri Dec 18 at 12:00 PM ET, polish Sat and Sun, **submit before Mon Dec 21 2:59 AM ET** (07:59 UTC).
+
+---
+
+## Phase 0: prove the risky part (Tue Dec 15)
+
+### T0 Human setup (`human`)
+- [ ] Repo created, these docs committed
+- [ ] Nexus installed, each agent tool signed in through Nexus
+- [ ] Fireworks API key in `.env`, first Ultra-fast daily challenge submitted
+- [ ] Register on HackerSquad with the Nexus email
+
+### T1 Project skeleton (`opencode`)
+Files: `pyproject.toml`, `andon/__init__.py`, `andon/config.py`, `andon/cli.py` (stubs), `.env.example` check, `.gitignore`, `ruff` config, `tests/test_smoke.py`
+- [ ] `uv sync` and `uv run andon --help` work
+- [ ] `config.py` loads every variable in `.env.example` with defaults from `SWARM.md`
+Depends on: nothing
+
+### T2 Fireworks client (`claude`)
+Files: `andon/llm.py`, `tests/test_llm.py`
+- [ ] async JSON completion with pydantic validation, semaphore, retry, per call deadline
+- [ ] usage, latency and cost accumulated per run
+- [ ] tests use `respx` to mock HTTP
+Depends on: T1
+
+### T3 Spike: one mutant end to end (`claude`)
+Files: `scripts/spike.py` (throwaway)
+- [ ] one attacker call against `demo/checkout/checkout/refunds.py`, apply, run one test, print killed or survived and total ms
+- [ ] **under 10 seconds** wall time. Record the number in the notes. If it fails, stop and rethink before Phase 1.
+Depends on: T2, T4 (minimal)
+
+### T4 Demo target service (`opencode`)
+Files: `demo/checkout/**`
+- [ ] service and weak tests exactly as in `DEMO.md`, suite under 2 s, all green
+- [ ] base commit tagged `demo-base`
+Depends on: T1
+
+## Phase 1: engine (Wed Dec 16)
+
+### T5 Diff, coverage map, sandbox (`codex`)
+Files: `andon/diff.py`, `andon/coverage_map.py`, `andon/sandbox.py`, tests
+- [ ] changed hunks from `git diff base` including untracked files
+- [ ] line to tests map via `pytest --cov --cov-context=test`, cached per base commit
+- [ ] sandbox copy + apply + run selected tests in a process pool, timeout handling, baseline green check
+Depends on: T1, T4
+
+### T6 Swarm engine and gate (`claude`)
+Files: `andon/swarm/**`, `andon/gate.py`, tests
+- [ ] attacker, judge (validity, dedup, equivalence), scent board, specialists, breeder exactly per `SWARM.md`
+- [ ] gate verdicts and exit codes per `ARCHITECTURE.md`, rework round state in `.andon/state.json`
+- [ ] `.claude/settings.json` Stop hook installed per `INTEGRATIONS.md`
+- [ ] unit tests for scent math and specialist weights with fixed seeds
+Depends on: T2, T5
+
+### T7 Events, receipts, server (`codex`)
+Files: `andon/events.py`, `andon/receipt.py`, `andon/server.py`, `andon replay`, tests
+- [ ] JSONL writer and SSE fan out, `GET /runs`, `GET /runs/{id}`
+- [ ] receipt md + json with all metrics
+- [ ] `andon replay` streams a fixture with timing
+Depends on: T1 (can start against the schema before T6 is done)
+
+### T8 Dashboard from fixtures (`antigravity`)
+Files: `dashboard/**`, `fixtures/events/demo_run.jsonl` (hand written first version)
+- [ ] layout and key moments per `DASHBOARD.md`, driven by replay
+- [ ] screenshot attached in notes
+Depends on: T7 replay (can mock SSE until then)
+
+## Rest day (Thu Dec 17)
+
+Nothing scheduled. Only fix a blocker if one exists.
+
+## Phase 2: full loop (Fri Dec 18)
+
+### T9 Full loop on the demo (`claude`)
+- [ ] live task "add partial refunds" run by Claude Code via Nexus, Stop hook triggers Andon, cord pulls, builder writes tests, re-inspection passes
+- [ ] 3 generations x 40 attacks under 20 s with Ultra-fast; record real numbers
+- [ ] real event log saved to `fixtures/events/demo_run.jsonl`
+Depends on: T6, T7
+
+### T10 Showcase prep (`human`)
+- [ ] 60 second live version of the demo ready for the 12:00 PM ET midweek showcase
+
+## Phase 3: polish (Sat Dec 19 to Sun Dec 20)
+
+### T11 Compare mode and metrics (`antigravity` UI, `codex` backend)
+- [ ] `--no-ultra` run recorded, `?compare=1` shows both
+- [ ] yield, escape rate, cost, open model share on the receipt card
+
+### T12 Stretch: defender swarm (`claude`)
+Only if T9 is solid by Saturday noon. Per `SWARM.md`.
+
+### T13 Submission (`human`)
+- [ ] video recorded per `DEMO.md`, backup take saved
+- [ ] Nexus dashboard screenshot included
+- [ ] README final, repo public, HackerSquad submission done before Mon 2:59 AM ET
+
+---
+
+## Requests
+
+Agents: add cross task requests here as `- [ ] (from Tn to Tm) what you need`.

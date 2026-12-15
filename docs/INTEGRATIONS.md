@@ -54,3 +54,28 @@ No hook dependency. Both run `uv run andon gate` as the last step of a task, ins
 ## Task intent
 
 The gate looks for task intent in this order: `--task`, `.andon/task.md`, the last commit message, the PR title from `ANDON_TASK` env. Better intent means sharper attacks, so the demo always writes `.andon/task.md` at intake.
+
+## Rootless live executor
+
+From the same unprivileged Linux account that runs Andon, identify the local
+rootless Docker socket. Rootless Docker must report cgroup v2 support for CPU,
+memory, swap, and PID limits. The CLI must be available in `/usr/bin` or `/bin`.
+Provision Docker and cgroup delegation using your host's supported setup. These
+steps are a host administrator task on ZimaOS.
+
+The following example assumes the conventional local rootless socket. Run the
+image build only after you have authorized network access for provisioning.
+
+```bash
+export ANDON_SANDBOX_DOCKER_SOCKET="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/docker.sock"
+docker --host "unix://$ANDON_SANDBOX_DOCKER_SOCKET" info
+docker --host "unix://$ANDON_SANDBOX_DOCKER_SOCKET" build -t andon-sandbox:local sandbox
+export ANDON_SANDBOX_BACKEND=rootless-docker
+export ANDON_SANDBOX_IMAGE=andon-sandbox:local
+```
+
+The executor resolves the image locally and launches with `--pull=never`.
+For a different Python target, preinstall its test dependencies in a trusted
+image. Project tests run in a read-only copy with a bounded temporary directory
+and no network access. The original working tree and host socket are outside
+the test container. A dirty or unavailable executor leaves the gate unverified.

@@ -2,7 +2,23 @@
 
 All swarm calls use Fireworks chat completions with JSON output (`response_format: {"type": "json_object"}`), low max tokens, and temperature as listed. Every response is validated with pydantic; anything that fails validation is dropped as `invalid`. Keep prompts in `andon/swarm/prompts.py` as constants that match this file exactly.
 
-## Attacker
+## Implemented live contract
+
+The live business-rule generator in `andon/swarm/live.py` sends the task intent,
+specialist style, numbered changed lines, and optional survivor context. Its JSON
+response has `edits` and `rationale`. Each edit provides `line`, the `original`
+token, a `replacement` token, and an optional one-based `occurrence`. The renderer
+accepts one or two edits spanning at most three lines. It accepts bounded decimal
+integers and changes within supported comparison, arithmetic, augmented
+arithmetic, boolean operation and boolean constant groups. Two-parent crossover
+requires a change in each parent region.
+
+The existing code is context for both generation and equivalence. The runtime
+validates scope and syntax and rejects security-sensitive input. Rework output
+is a plain-language order. These structured prompts replace the original
+free-text patch proposals below for live execution.
+
+## Original attacker design
 
 Temperature 0.9, max tokens 400, model `FIREWORKS_SWARM_MODEL`.
 

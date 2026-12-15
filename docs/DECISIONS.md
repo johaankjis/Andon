@@ -53,3 +53,21 @@ each changed executable statement that pytest marks as in scope. Physical
 continuation lines map to their statement anchor. Receipts show statements
 without evaluated mutations. Deletions without a current-side counterpart
 and shortened diff hunks require review. Either gap prevents a clean pass.
+
+## D10, 2026-12-15. Bound generated edits and require isolated live execution
+
+Live output consists of one or two changes to tokens already present in a
+changed business-rule function. A narrow numeric and operator grammar prevents
+generated statements, imports, calls and arbitrary text. Security-sensitive
+scope stays outside generation. Exact source matching and full-file parsing
+remain required. The isolated executor independently gates live pytest.
+
+The live gate admits only a preloaded image on a local rootless Linux Docker
+daemon with enforceable resource limits. It checks runtime readiness before
+inference. Tests run on disposable, read-only snapshots with a private scratch
+directory and an empty network. Live tests bypass the mock coverage cache.
+The baseline and mutation runs must use matching snapshot digests.
+
+Mixed diff hunks report old-side replacements and unpaired deletions. Pairing
+is conservative and heuristic. Large ambiguous rewrites require review. The
+event and receipt payloads carry additive replacement metadata.

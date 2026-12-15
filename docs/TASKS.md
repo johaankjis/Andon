@@ -126,3 +126,13 @@ judgment and rework. Open-ended source generation is outside the verified path.
 
 2026-12-15. Both independent reviews completed. Scope regressions and the full
 mock loop passed on the re-reviewed integration snapshot.
+
+## Overnight phase 2
+
+- [x] Implement and mock-test live intent-aware generation and survivor breeding.
+- [x] Implement and mock-test the rootless Docker executor and snapshot checks.
+- [x] Classify mixed deletions and replacements and verify regression behavior.
+- [x] Profile reviewed local execution at 1, 10, 20 and 40 mutations per generation.
+- [x] Verify interruption, incomplete run handling, rework and replay.
+- [ ] Verify real rootless Docker and Fireworks on the configured host.
+- [ ] Collect real Ultra-fast and standard comparison measurements.

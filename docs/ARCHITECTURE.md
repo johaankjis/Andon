@@ -132,10 +132,14 @@ crossover. The mock receipt carries local wall times and leaves model tokens,
 model cost, and open model share unset. `ANDON_MOCK_LATENCY_MS` adds simulated
 inference latency, recorded separately from test execution.
 
-Live mode uses the Fireworks API for candidate relevance, equivalence and rework
-text. Candidate patches still come from the reviewed business-logic catalog in
-this implementation. This lets the model path run within the reviewed execution
-boundary on the demo host.
+Live mode proposes typed edits inside covered, changed business-rule functions.
+The model selects exact existing tokens and supplies changed numeric values or
+operators within a bounded grammar. Andon renders the edit, validates the patched
+AST and scope, then deduplicates the patched source and asks the equivalence judge.
+Later waves use survivor scent, specialist weights, one-parent variation and
+two-parent crossover. Live execution requires the local rootless Docker backend.
+The gate probes it before inference and pins the locally resolved image ID for
+the run. Mutant snapshots must match the baseline snapshot digest.
 
 The `run.started` payload carries `inference_mode` and optional `hunks` for
 the dashboard code view. A `run.finished` verdict can be `unverified` and

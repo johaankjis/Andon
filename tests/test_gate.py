@@ -61,3 +61,64 @@ def test_gate_red_baseline_stays_unverified_and_claude_fails_open(tmp_path, monk
     assert len(receipts) == 2
     assert all(receipt["verdict"] == "unverified" for receipt in receipts)
     assert all(receipt["metrics"]["valid"] == 0 for receipt in receipts)
+
+
+def test_gate_persists_round_and_escalates_with_a_survivor(tmp_path, monkeypatch):
+    repo = tmp_path / "checkout_demo"
+    repo.mkdir()
+    checkout = repo / "checkout"
+    checkout.mkdir()
+    source = checkout / "refunds.py"
+    source.write_text("def refund(cents):\n    return cents\n")
+    (repo / "test_refund.py").write_text(
+        "from checkout.refunds import refund\n\ndef test_refund():\n    assert refund(1) > 0\n"
+    )
+    for command in (
+        ("init", "--quiet"),
+        ("add", "."),
+        (
+            "-c",
+            "user.name=Fixture",
+            "-c",
+            "user.email=fixture@example.invalid",
+            "commit",
+            "--quiet",
+            "-m",
+            "Fixture",
+        ),
+    ):
+        subprocess.run(["git", "-C", str(repo), *command], check=True)
+    source.write_text("def refund(cents):\n    return cents + 1\n")
+    (repo / "mutation_catalog.json").write_text(
+        json.dumps(
+            [
+                {
+                    "file": "checkout/refunds.py",
+                    "original": "    return cents + 1\n",
+                    "replacement": "    return cents + 2\n",
+                    "rationale": "A refund includes an extra cent.",
+                    "style": "arithmetic",
+                }
+            ]
+        )
+    )
+    output = tmp_path / "data"
+    digest = sandbox.snapshot(repo, tmp_path / "reviewed")
+    monkeypatch.setattr(sandbox, "_REVIEWED_DEMO_SHA256", {digest})
+    monkeypatch.setattr(sandbox, "_isolation", lambda _: None)
+    monkeypatch.chdir(repo)
+    monkeypatch.setenv("ANDON_DATA_DIR", str(output))
+    monkeypatch.setenv("ANDON_INFERENCE_MODE", "mock")
+    monkeypatch.setenv("ANDON_MAX_ROUNDS", "1")
+
+    runner = CliRunner()
+    result = runner.invoke(app, ["gate", "--hook", "claude"], input='{"stop_hook_active":false}')
+    assert result.exit_code == 2, result.output
+    assert "A refund includes an extra cent." in result.output
+    result = runner.invoke(app, ["gate", "--hook", "claude"], input='{"stop_hook_active":true}')
+    assert result.exit_code == 0, result.output
+    assert "Ask a human" in result.output
+    receipts = [json.loads(path.read_text()) for path in (output / "receipts").glob("*.json")]
+    assert {receipt["verdict"] for receipt in receipts} == {"cord", "escalate"}
+    assert {receipt["round"] for receipt in receipts} == {1}
+    assert source.read_text() == "def refund(cents):\n    return cents + 1\n"

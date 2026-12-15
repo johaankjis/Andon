@@ -60,3 +60,11 @@ frontend tests, including baseline failure, selected test outcomes, environment
 sanitization, SSE reconnect, and explicit recording labels. The dedicated mock
 demo test awaits the checkout worker. Exact fixture trust pins and recorded
 runtime events remain to be added. No live Fireworks requests have run.
+
+### Demo worker checkpoint
+
+OpenCode `openrouter/recursive/flint-v1.1:free` is still running.
+<t3-thread://v2/214ef463-8ab8-4ced-aae2-db0dbf63011f/thread:delegated-task:command%3Amcp%3A2c99bb6d-3f19-474e-8188-581a2c14743d%3Adelegate-task%3Ae55cd774-632a-43ec-9212-52295ee305b8>
+The manager verified replay through the actual local HTTP server, history and SSE
+using the bundled dashboard fixtures. The handoff is drafted. Next action is to
+integrate the checkout commit and run the real mock scenario.

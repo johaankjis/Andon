@@ -18,6 +18,7 @@ from andon.sandbox import evaluate_mutant, validate_mutant
 from andon.swarm.edits import (
     MutationPlan,
     MutationSite,
+    MutationSiteError,
     admit_prior,
     mutation_sites,
     render_edit,
@@ -232,12 +233,21 @@ async def inspect_live(
 
     async with Fireworks(settings) as client:
 
-        async def evaluate(number: int, index: int, job: Job) -> Mutant | None:
+        async def evaluate(number: int, index: int, job: Job, passed: list[str]) -> Mutant | None:
             nonlocal test_active
             file, line = job.target
             ident = f"m_{number}_{index}"
             window = _window(regions[job.target], line, job.parents)
             mutant = None
+            stage = "generation"
+            validation_category = "invalid_candidate"
+
+            async def reject(category: str, *, reason: str = "invalid") -> None:
+                await emit(
+                    "mutant.rejected",
+                    {"id": ident, "reason": reason, "stage": stage, "detail": category},
+                )
+
             try:
                 if job.prior:
                     mutant = job.prior.model_copy(
@@ -265,26 +275,29 @@ async def inspect_live(
                         temperature=0.8,
                         max_tokens=300,
                         schema_output=True,
+                        mutation_id=ident,
                         reasoning_effort=settings.fireworks_generation_reasoning_effort,
                     )
-                    try:
-                        proposal = resolve_plan(plan, sites)
-                    except ValueError as exc:
-                        await emit(
-                            "mutant.rejected",
-                            {"id": ident, "reason": "invalid", "detail": str(exc)},
-                        )
-                        return None
+                    passed.append("schema")
+                    stage = "site"
+                    proposal = resolve_plan(plan, sites)
+                    passed.append("site")
+                    stage = "ast"
+                    validation_category = "uncovered_edit"
                     if not all((file, edit.line) in regions for edit in proposal.edits):
                         raise ValueError("An edit targets a line without a covering test")
+                    validation_category = "out_of_scope_rationale"
                     if not within_business_scope(proposal.rationale):
                         raise ValueError("Out-of-scope mutation rationale")
+                    validation_category = "edit_render"
                     first, last, original, replacement = render_edit(window, proposal)
+                    validation_category = "cross_function_edit"
                     if any(
                         scope.get((file, loc)) != scope[job.target]
                         for loc in range(first, last + 1)
                     ):
                         raise ValueError("Edit crosses the requested function")
+                    validation_category = "invalid_crossover"
                     if len(job.parents) == 2 and (
                         len(proposal.edits) != 2
                         or not all(
@@ -297,6 +310,7 @@ async def inspect_live(
                         )
                     ):
                         raise ValueError("Crossover needs an edit in each parent's region")
+                    validation_category = "invalid_mutant"
                     mutant = Mutant(
                         id=ident,
                         generation=number,
@@ -309,22 +323,27 @@ async def inspect_live(
                         replacement=replacement,
                         rationale=proposal.rationale,
                     )
+                stage = "ast"
                 start = perf_counter()
                 try:
+                    validation_category = "patch_validation"
                     patched = validate_mutant(repo, hunks, mutant)
                     original, _ = decode_source(file, source_file(repo, file).read_bytes())
+                    validation_category = "ast_validation"
                     validate_ast_edit(original, patched)
                 finally:
                     measure("validation", (perf_counter() - start) * 1000)
+                if not job.prior:
+                    passed.append("ast")
+                stage = "deduplication"
                 fingerprint = (file, hashlib.sha256(patched.encode()).digest())
                 if fingerprint in dedup:
-                    await emit(
-                        "mutant.rejected", {"id": ident, "reason": "invalid", "detail": "duplicate"}
-                    )
+                    await reject("duplicate")
                     return None
                 dedup.add(fingerprint)
                 await emit("mutant.proposed", mutant.model_dump(mode="json"))
                 if not job.prior:
+                    stage = "equivalence"
                     judgment = await client.complete(
                         settings.fireworks_judge_model,
                         "Assess observable business behavior. Return JSON with equivalent (boolean) "
@@ -338,10 +357,13 @@ async def inspect_live(
                         ),
                         Equivalence,
                         max_tokens=120,
+                        mutation_id=ident,
                     )
                     if judgment.equivalent:
-                        await emit("mutant.rejected", {"id": ident, "reason": "equivalent"})
+                        await reject("equivalent", reason="equivalent")
                         return None
+                stage = "execution"
+                validation_category = "no_covering_tests"
                 tests = covering_tests(coverage, mutant)
                 if not tests:
                     raise ValueError("No covering tests")
@@ -373,13 +395,23 @@ async def inspect_live(
                 elif result.status == MutantStatus.SURVIVED:
                     await emit("mutant.survived", data)
                 return result
-            except ValueError:
-                await emit("mutant.rejected", {"id": ident, "reason": "invalid"})
+            except MutationSiteError as exc:
+                await reject(exc.category)
                 return None
-            except (InferenceError, OSError, RuntimeError) as exc:
-                await emit(
-                    "mutant.rejected", {"id": ident, "reason": "invalid", "detail": str(exc)[:240]}
-                )
+            except ValueError:
+                await reject(validation_category)
+                return None
+            except SyntaxError:
+                await reject("invalid_python_syntax")
+                raise
+            except InferenceError as exc:
+                await reject(exc.category)
+                raise
+            except (OSError, RuntimeError):
+                await reject("infrastructure")
+                raise
+            except asyncio.CancelledError:
+                await reject("cancelled")
                 raise
 
         incomplete = []
@@ -404,7 +436,11 @@ async def inspect_live(
                     "target_lines": [f"{job.target[0]}:{job.target[1]}" for job in jobs],
                 },
             )
-            tasks = [asyncio.create_task(evaluate(number, i, job)) for i, job in enumerate(jobs)]
+            passed: list[list[str]] = [[] for _ in jobs]
+            tasks = [
+                asyncio.create_task(evaluate(number, i, job, passed[i]))
+                for i, job in enumerate(jobs)
+            ]
             try:
                 if tasks:
                     await asyncio.wait(tasks, timeout=settings.gen_deadline_ms / 1000)
@@ -439,6 +475,10 @@ async def inspect_live(
                     "killed": killed,
                     "survived": len(previous),
                     "rejected": rejected,
+                    "validation": {
+                        stage: sum(stage in stages for stages in passed)
+                        for stage in ("schema", "site", "ast")
+                    },
                     "wall_ms": (perf_counter() - started) * 1000,
                 },
             )
@@ -461,6 +501,7 @@ async def inspect_live(
                         {"task": task[:800], "file": mutant.file, "rationale": mutant.rationale}
                     ),
                     Rework,
+                    mutation_id=mutant.id,
                 )
                 return result.order if within_business_scope(result.order) else fallback
             except InferenceError:

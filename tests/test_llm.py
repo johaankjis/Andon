@@ -208,3 +208,40 @@ async def test_mutation_plan_response_rejection_remains_strict(message, diagnost
                 schema_output=True,
                 reasoning_effort="none",
             )
+
+
+async def test_schema_diagnostics_keep_known_paths_and_omit_rejected_values():
+    from andon.swarm.edits import MutationPlan
+
+    def route(request):
+        payload = json.loads(request.content)
+        assert "reasoning_effort" not in payload
+        return httpx.Response(
+            200,
+            json={
+                "choices": [
+                    {
+                        "finish_reason": "stop",
+                        "message": {
+                            "content": '{"edits":[{"site":"sensitive-value","secret-field":42}]}'
+                        },
+                    }
+                ]
+            },
+        )
+
+    async with Fireworks(
+        Settings(fireworks_api_key="fixture"), transport=httpx.MockTransport(route)
+    ) as client:
+        with pytest.raises(InferenceError) as failure:
+            await client.complete(
+                "auto", "fixture", MutationPlan, schema_output=True, mutation_id="m_1_0"
+            )
+        assert failure.value.category == "schema"
+        call = client.metrics.inference_requests[0]
+        assert call.mutation_id == "m_1_0"
+        assert call.failure_category == "schema"
+        assert {"code": "int_type", "path": "edits.0.site"} in call.validation_errors
+        assert {"code": "extra_forbidden", "path": "edits.0.<unknown>"} in call.validation_errors
+        assert "sensitive-value" not in call.model_dump_json()
+        assert "secret-field" not in call.model_dump_json()

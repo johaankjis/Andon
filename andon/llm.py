@@ -16,6 +16,10 @@ Response = TypeVar("Response", bound=BaseModel)
 class InferenceError(RuntimeError):
     """Inference failed or returned an invalid response."""
 
+    def __init__(self, message: str, category: str = "inference_configuration"):
+        super().__init__(message)
+        self.category = category
+
 
 class Fireworks:
     def __init__(self, settings: Settings, *, transport: httpx.AsyncBaseTransport | None = None):
@@ -56,6 +60,7 @@ class Fireworks:
         max_tokens: int = 200,
         schema_output: bool = False,
         reasoning_effort: str | None = None,
+        mutation_id: str | None = None,
     ) -> Response:
         if not model.strip():
             raise InferenceError("Configure the required Fireworks model identifier")
@@ -79,13 +84,15 @@ class Fireworks:
             if model == "auto" and self.settings.fireworks_nexus_only
             else None
         )
+        request: InferenceRequest | None = None
         try:
             async with asyncio.timeout(self.settings.gen_deadline_ms / 1000):
                 for attempt in range(self.settings.fireworks_max_retries + 1):
+                    request = None
                     async with self._slots:
                         limit = self.settings.fireworks_request_limit
                         if limit is not None and self.metrics.model_calls >= limit:
-                            raise InferenceError("Fireworks request limit reached")
+                            raise InferenceError("Fireworks request limit reached", "request_limit")
                         self._inflight += 1
                         self.metrics.max_concurrency = max(
                             self.metrics.max_concurrency,
@@ -97,6 +104,7 @@ class Fireworks:
                             self._started_at = started
                         request = InferenceRequest(
                             response_schema=response.__name__,
+                            mutation_id=mutation_id,
                             started_ms=(started - self._started_at) * 1000,
                         )
                         self.metrics.inference_requests.append(request)
@@ -112,10 +120,15 @@ class Fireworks:
                     if attempt < self.settings.fireworks_max_retries and (
                         result.status_code == 429 or result.status_code >= 500
                     ):
+                        request.failure_category = "http_status"
                         await asyncio.sleep(0.2 + random.random() * 0.05)
                         continue
                     result.raise_for_status()
                     body = result.json()
+                    if not isinstance(body, dict):
+                        raise InferenceError(
+                            "Fireworks returned an invalid envelope", "invalid_envelope"
+                        )
                     served = body.get("model")
                     if isinstance(served, str) and re.fullmatch(r"[A-Za-z0-9._:/-]{1,160}", served):
                         request.served_model = served
@@ -130,47 +143,83 @@ class Fireworks:
                         or not isinstance(choices[0], dict)
                     ):
                         raise InferenceError(
-                            "Fireworks response omitted the first completion choice"
+                            "Fireworks response omitted the first completion choice",
+                            "missing_choice",
                         )
                     choice = choices[0]
                     finish = choice.get("finish_reason")
                     if isinstance(finish, str) and re.fullmatch(r"[a-z_]{1,32}", finish):
                         request.finish_reason = finish
                     if finish == "length":
-                        raise InferenceError("Fireworks exhausted the output token budget")
+                        raise InferenceError(
+                            "Fireworks exhausted the output token budget", "truncated"
+                        )
                     message = choice.get("message")
                     if not isinstance(message, dict):
-                        raise InferenceError("Fireworks response omitted the assistant message")
+                        raise InferenceError(
+                            "Fireworks response omitted the assistant message", "missing_message"
+                        )
                     content = message.get("content")
                     if not isinstance(content, str) or not content.strip():
-                        raise InferenceError("Fireworks returned no visible JSON content")
+                        raise InferenceError(
+                            "Fireworks returned no visible JSON content", "missing_content"
+                        )
                     try:
                         return response.model_validate_json(content)
                     except ValidationError as exc:
-                        error_type = exc.errors(
-                            include_url=False,
-                            include_context=False,
-                            include_input=False,
-                        )[0]["type"]
+                        known_fields = {"edits", "site", "replacement", *response.model_fields}
+                        errors = exc.errors(
+                            include_url=False, include_context=False, include_input=False
+                        )[:8]
+                        request.validation_errors = [
+                            {
+                                "code": error["type"],
+                                "path": ".".join(
+                                    str(part)
+                                    if isinstance(part, int) or part in known_fields
+                                    else "<unknown>"
+                                    for part in error["loc"]
+                                ),
+                            }
+                            for error in errors
+                        ]
+                        error_type = errors[0]["type"]
+                        category = "invalid_json" if error_type == "json_invalid" else "schema"
                         raise InferenceError(
-                            f"Fireworks {response.__name__} response failed validation ({error_type})"
+                            f"Fireworks {response.__name__} response failed validation ({error_type})",
+                            category,
                         ) from None
-        except (
-            httpx.HTTPError,
-            TimeoutError,
-            ValueError,
-            TypeError,
-            AttributeError,
-            KeyError,
-            IndexError,
-        ) as exc:
+        except InferenceError as exc:
+            if request is not None:
+                request.failure_category = exc.category
+                if request.prompt_tokens is None or request.completion_tokens is None:
+                    self._usage_complete = False
+                    self.metrics.cost_usd = None
+            raise
+        except asyncio.CancelledError:
+            if request is not None and request.http_status is None:
+                request.failure_category = "cancelled"
+                self._usage_complete = False
+                self.metrics.cost_usd = None
+            raise
+        except (httpx.HTTPError, TimeoutError, ValueError) as exc:
             self._usage_complete = False
             self.metrics.cost_usd = None
             if isinstance(exc, httpx.HTTPStatusError):
-                raise InferenceError(
-                    f"Fireworks request returned HTTP {exc.response.status_code}"
-                ) from exc
-            raise InferenceError("Fireworks request failed or produced invalid JSON") from exc
+                category = "http_status"
+                message = f"Fireworks request returned HTTP {exc.response.status_code}"
+            elif isinstance(exc, (TimeoutError, httpx.TimeoutException)):
+                category = "request_timeout"
+                message = "Fireworks request timed out"
+            elif isinstance(exc, httpx.HTTPError):
+                category = "transport"
+                message = "Fireworks request failed"
+            else:
+                category = "invalid_envelope_json"
+                message = "Fireworks returned invalid envelope JSON"
+            if request is not None:
+                request.failure_category = category
+            raise InferenceError(message, category) from None
         raise InferenceError("Fireworks request failed")
 
     def _usage(self, usage: object, request: InferenceRequest) -> None:

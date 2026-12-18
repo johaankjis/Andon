@@ -88,16 +88,25 @@ def mutation_sites(window: Hunk, eligible_lines: set[int]) -> list[MutationSite]
     return sites
 
 
+class MutationSiteError(ValueError):
+    def __init__(self, message: str, category: str):
+        super().__init__(message)
+        self.category = category
+
+
 def resolve_plan(plan: MutationPlan, sites: list[MutationSite]) -> EditProposal:
     if len({edit.site for edit in plan.edits}) != len(plan.edits):
-        raise ValueError("Mutation references the same site more than once")
+        raise MutationSiteError("Mutation references the same site more than once", "repeated_site")
     edits = []
     for selection in plan.edits:
         if not 1 <= selection.site <= len(sites):
-            raise ValueError("Mutation references an unknown site")
+            raise MutationSiteError("Mutation references an unknown site", "unknown_site")
         target = sites[selection.site - 1]
         if not allowed_atom(target.token, selection.replacement):
-            raise ValueError("Mutation uses a replacement outside the site's allowed choices")
+            raise MutationSiteError(
+                "Mutation uses a replacement outside the site's allowed choices",
+                "disallowed_replacement",
+            )
         edits.append(
             Atom(
                 line=target.line,

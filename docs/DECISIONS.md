@@ -117,3 +117,12 @@ Generation requests use Fireworks JSON Schema output and can optionally
 set a generation-only reasoning effort. Transport and Pydantic validation
 remain mandatory. Nexus Auto compatibility for the new schema is pending
 an authorized live verification.
+
+## D16, 2026-12-18. Record live validation stages and safe rejection diagnostics
+
+Live generation events report separate schema, site and AST pass counts before
+deduplication. Rejection events record the attempt ID, stage and machine-readable
+category. Inference telemetry correlates generation, judge and rework calls with
+the attempt ID and retains Pydantic error types and known schema paths. Raw
+rejected output, arbitrary field names, provider error bodies and credentials
+are excluded from these diagnostics. Verdict rules and AST checks are preserved.

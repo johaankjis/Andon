@@ -94,6 +94,9 @@ class Event(BaseModel):
 
 class InferenceRequest(BaseModel):
     response_schema: str
+    mutation_id: str | None = None
+    failure_category: str | None = None
+    validation_errors: list[dict[str, str]] = Field(default_factory=list)
     started_ms: float = 0
     latency_ms: float = 0
     http_status: int | None = None

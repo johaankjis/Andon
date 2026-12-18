@@ -142,6 +142,10 @@ async def test_live_generation_and_crossover_from_mocked_fireworks(tmp_path, mon
         kind == "mutant.rejected" and data.get("detail") == "duplicate" for kind, data in events
     )
     assert any("Adjust order surcharge" in call for call in calls)
+    assert [data["validation"] for kind, data in events if kind == "gen.finished"] == [
+        {"schema": 2, "site": 2, "ast": 2}
+    ] * 2
+    assert all(request.mutation_id for request in result.metrics.inference_requests)
 
 
 async def test_generation_deadline_cancels_model_and_returns_unverified_result(

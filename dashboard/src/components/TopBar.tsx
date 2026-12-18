@@ -386,7 +386,9 @@ export const TopBar: React.FC<TopBarProps> = ({
               </span>
             ) : activeRun?.inferenceMode === "live" ? (
               <span className="text-emerald-300">
-                LIVE FIREWORKS INFERENCE STREAM
+                {activeRun.recorded
+                  ? "RECORDED FROM A LIVE FIREWORKS RUN"
+                  : "LIVE FIREWORKS INFERENCE STREAM"}
               </span>
             ) : (
               <span>WAITING FOR RUN STREAM OR FIXTURE REPLAY</span>

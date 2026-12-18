@@ -144,7 +144,12 @@ export const FactoryLine: React.FC<FactoryLineProps> = ({ run, nowMs }) => {
                   className="mt-2 rounded bg-floor-elevated/95 border border-slate-700/80 p-2.5 transition-all duration-300"
                 >
                   <div className="flex items-center justify-between gap-2 font-mono text-sm">
-                    <span className="font-bold text-white">{run.ticketId}</span>
+                    <span
+                      className="font-bold text-white truncate min-w-0"
+                      title={run.ticketId}
+                    >
+                      {run.ticketId}
+                    </span>
                     <span
                       className={`px-1.5 py-0.5 rounded font-semibold text-sm ${
                         station.id === "rework"

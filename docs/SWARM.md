@@ -72,14 +72,14 @@ Bred mutants record `parent_ids`. If there are no survivors, the whole generatio
 ```python
 for gen in range(1, G + 1):
     bred = breed(survivors_prev) if gen > 1 else []
-    fresh = [spawn_attacker(pick_line(scent), pick_style(weights))
-             for _ in range(POP - len(bred))]
-    candidates = await gather_limited(bred + fresh)      # Fireworks, parallel
+    fresh = [spawn_attacker(pick_line(scent), pick_style(weights)) for _ in range(POP - len(bred))]
+    candidates = await gather_limited(bred + fresh)  # Fireworks, parallel
     valid = [m for m in candidates if is_valid(m) and not seen(m)]
-    valid = await filter_equivalent(valid)               # Fireworks, parallel
-    results = await run_tests_parallel(valid)            # process pool
+    valid = await filter_equivalent(valid)  # Fireworks, parallel
+    results = await run_tests_parallel(valid)  # process pool
     survivors = [m for m in results if m.status == "survived"]
-    scent.update(survivors); weights.update(results)
+    scent.update(survivors)
+    weights.update(results)
     emit(gen_finished)
 ```
 

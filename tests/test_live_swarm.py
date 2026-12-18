@@ -151,10 +151,8 @@ async def test_live_generation_and_crossover_from_mocked_fireworks(
     assert sum("plain-language" in call for call in calls) == 1
     model_order = "Check the different order threshold with a regression test."
     first, second = result.orders
-    if invalid_rework:
-        assert "`if cents > 100:` became `if cents > 109:`" in first
-    else:
-        assert first == model_order
+    assert "`if cents > 100:` became `if cents > 109:`" in first
+    assert first.endswith(f"Suggested test: {model_order}") is not invalid_rework
     assert "`return cents + 10` became `return cents + 11`" in second
     assert "test_totals.py::test_total" in second
     assert not any("Adjusts an order amount" in order for order in result.orders)
@@ -208,8 +206,7 @@ WRONG_RATIONALE = (
 )
 
 
-@pytest.mark.parametrize("model_accepted", [True, False])
-async def test_exact_balance_rework_is_grounded_in_the_patch(tmp_path, monkeypatch, model_accepted):
+async def test_exact_balance_rework_is_derived_from_the_patch(tmp_path, monkeypatch):
     target = tmp_path / "refunds.py"
     target.write_text(REFUND)
     hunk = Hunk(file=target.name, start=2, end=4, text="".join(REFUND.splitlines(True)[1:]))
@@ -223,17 +220,13 @@ async def test_exact_balance_rework_is_grounded_in_the_patch(tmp_path, monkeypat
         fireworks_swarm_model="fixture-sw",
         fireworks_judge_model="fixture-j",
     )
-    model_order = "Test that a refund exceeding the remaining balance is rejected."
-    rework_inputs = []
 
     def transport(request):
         prompt = json.loads(request.content)["messages"][0]["content"]
+        # A model order could contradict the derived answer, so none is requested.
+        assert "plain-language" not in prompt
         if "equivalent (boolean)" in prompt:
             result = {"equivalent": False, "reason": "Different output"}
-        elif "plain-language" in prompt:
-            assert WRONG_RATIONALE not in prompt
-            rework_inputs.append(json.loads(prompt.split("Input:\n", 1)[1]))
-            result = {"order": model_order} if model_accepted else {"unexpected": model_order}
         else:
             context = json.loads(prompt.split("Input:\n", 1)[1])
             sites = {entry["token"]: entry["site"] for entry in context["sites"]}
@@ -261,45 +254,49 @@ async def test_exact_balance_rework_is_grounded_in_the_patch(tmp_path, monkeypat
     result = await inspect_swarm(
         tmp_path, [hunk], coverage, "Refund cap", settings, ultra=True, emit=emit
     )
-    expectation = (
-        "When `amount_cents` equals `remaining_cents`, "
-        "the original code does not raise at this guard."
-    )
     [order] = result.orders
-    assert expectation in order
-    assert WRONG_RATIONALE not in order
-    if model_accepted:
-        assert order.endswith(model_order)
-    else:
-        assert (
-            "`if amount_cents > remaining_cents:` became `if amount_cents >= remaining_cents:`"
-            in (order)
-        )
-        assert tests[0] in order
-    [context] = rework_inputs
-    assert "> remaining_cents" in context["original"]
-    assert ">= remaining_cents" in context["validated_replacement"]
-    assert context["covering_tests"] == tests
-    assert context["equality_expectations"] == [expectation]
+    assert order == (
+        "Add a regression assertion for the original behavior at refunds.py:2–4. "
+        "The tests still passed after "
+        "`if amount_cents > remaining_cents:` became `if amount_cents >= remaining_cents:` and "
+        "`order.refunded_cents += amount_cents` became `order.refunded_cents -= amount_cents`. "
+        "Covering tests: test_refunds.py::test_partial. "
+        "When `amount_cents > remaining_cents` is reached with both sides equal, "
+        "the original code does not raise at this check."
+    )
 
 
 @pytest.mark.parametrize(
-    ("before", "after", "expected"),
+    ("before", "after", "outcome"),
     [
-        ("n <= 0", "n < 0", ["When `n` equals `0`, the original code raises."]),
-        (
-            "n > 5",
-            "n <= 5",
-            ["When `n` equals `5`, the original code does not raise at this guard."],
-        ),
-        ("n > 5", "n > 6", []),
-        ("n > 5", "n == 5", []),
-        ("n > 5", "n < 5", []),
+        ("n <= 0", "n < 0", "raises"),
+        ("n > 5", "n <= 5", "does not raise at this check"),
+        ("5 < n", "5 <= n", "does not raise at this check"),
+        ("n > 5", "n > 6", None),
+        ("n > 5", "n == 5", None),
+        ("n > 5", "n < 5", None),
     ],
 )
-def test_boundary_expectations_describe_only_the_original_equality(before, after, expected):
+def test_boundary_expectations_describe_only_the_original_equality(before, after, outcome):
     source = "if {}:\n    raise ValueError()\n"
+    expected = (
+        [f"When `{before}` is reached with both sides equal, the original code {outcome}."]
+        if outcome
+        else []
+    )
     assert live._boundary_expectations(source.format(before), source.format(after)) == expected
+
+
+def test_boundary_expectation_for_a_shadowed_guard_is_limited_to_reaching_it():
+    source = "if n == 0:\n    r = 0\nelif n {} 0:\n    raise ValueError()\n"
+    assert live._boundary_expectations(source.format("<="), source.format("<")) == [
+        "When `n <= 0` is reached with both sides equal, the original code raises."
+    ]
+
+
+def test_boundary_explanation_never_raises_on_unrenderable_integers():
+    source = "if n {} 0x" + "f" * 5000 + ":\n    raise ValueError()\n"
+    assert live._boundary_expectations(source.format(">"), source.format(">=")) == []
 
 
 async def test_generation_deadline_cancels_model_and_returns_unverified_result(

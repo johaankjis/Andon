@@ -248,9 +248,7 @@ export const SwarmPanel: React.FC<SwarmPanelProps> = ({ run }) => {
             {rejections.equivalent > 0 && (
               <span>{rejections.equivalent} equivalent</span>
             )}
-            {rejections.failed > 0 && (
-              <span>{rejections.failed} failed validation</span>
-            )}
+            {rejections.failed > 0 && <span>{rejections.failed} failed</span>}
           </div>
         )}
 
@@ -286,13 +284,17 @@ export const SwarmPanel: React.FC<SwarmPanelProps> = ({ run }) => {
                   <span aria-label="produced" className="text-slate-400">
                     →
                   </span>
-                  <button
-                    type="button"
-                    onClick={() => setSelectedMutantId(id)}
-                    className="text-white underline underline-offset-2"
-                  >
-                    {id}
-                  </button>
+                  {mutant ? (
+                    <button
+                      type="button"
+                      onClick={() => setSelectedMutantId(id)}
+                      className="text-white underline underline-offset-2"
+                    >
+                      {id}
+                    </button>
+                  ) : (
+                    <span className="text-white">{id}</span>
+                  )}
                   <span className="text-slate-400">
                     {parentIds.length > 1 ? "crossover" : "variation"}
                   </span>

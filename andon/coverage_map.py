@@ -172,7 +172,11 @@ async def collect_coverage(repo: Path, hunks: list[Hunk], settings: Settings) ->
             workspace = Path(directory).resolve()
             source = workspace / "source"
             copying = perf_counter()
-            digest = await snapshot_workspace(Path(repo).resolve(), source, live=live)
+            digest = await snapshot_workspace(
+                Path(repo).resolve(),
+                source,
+                live=live and settings.sandbox_backend != "reviewed-demo",
+            )
             timings["baseline_sandbox_initialization"] = (perf_counter() - copying) * 1000
             catalog_path = source / "mutation_catalog.json"
             catalog = (

@@ -145,3 +145,9 @@ mock loop passed on the re-reviewed integration snapshot.
 - [ ] Configure Fireworks deployments and verify Nexus builder routing.
 - [ ] Authorize and verify the first live mutation, then scale with separate approval.
 - [ ] Approve and demonstrate the Claude Code hook and compare verified deployments.
+
+## Reviewed-demo Fireworks activation
+
+- [ ] Add structural AST checks and an opt-in local live backend for the built-in checkout snapshots.
+- [ ] Verify the Fireworks path with mocked responses and actual selected fixture tests.
+- [ ] Independently review the integration and document the activation command.

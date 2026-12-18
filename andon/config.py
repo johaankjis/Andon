@@ -28,7 +28,7 @@ class Settings(BaseSettings):
         30, gt=0, allow_inf_nan=False, alias="ANDON_BASELINE_TIMEOUT_S"
     )
     test_timeout_s: float = Field(5, gt=0, allow_inf_nan=False, alias="ANDON_TEST_TIMEOUT_S")
-    sandbox_backend: Literal["disabled", "rootless-docker"] = Field(
+    sandbox_backend: Literal["disabled", "rootless-docker", "reviewed-demo"] = Field(
         "disabled", alias="ANDON_SANDBOX_BACKEND"
     )
     sandbox_docker_socket: Path | None = Field(None, alias="ANDON_SANDBOX_DOCKER_SOCKET")

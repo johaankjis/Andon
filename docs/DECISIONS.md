@@ -71,3 +71,15 @@ The baseline and mutation runs must use matching snapshot digests.
 Mixed diff hunks report old-side replacements and unpaired deletions. Pairing
 is conservative and heuristic. Large ambiguous rewrites require review. The
 event and receipt payloads carry additive replacement metadata.
+
+## D11, 2026-12-18. Declarative live mutations for the reviewed demo
+
+Live generation keeps its existing one- or two-token instruction contract.
+A full-module AST comparison admits only changes to approved operators and
+bounded integer or boolean constants at the original AST positions. The local
+reviewed-demo backend verifies the built-in runnable snapshot digest before
+baseline execution and rechecks it before each mutation. It also reconstructs
+the patch from the scoped instructions and independently repeats AST validation
+before launching the selected tests. The existing mock catalog and optional
+rootless Docker backend remain available. AST validation is an edit policy.
+The local runner relies on trust in the pinned checkout and its tests.

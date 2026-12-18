@@ -1,5 +1,6 @@
 """Render bounded, model-selected business-rule expression edits."""
 
+import ast
 import io
 import re
 import tokenize
@@ -17,6 +18,11 @@ _OPERATORS = (
     frozenset(("and", "or")),
     frozenset(("+=", "-=", "*=", "/=", "//=", "%=")),
     frozenset(("True", "False")),
+)
+_AST_OPERATORS = (
+    (ast.Lt, ast.LtE, ast.Gt, ast.GtE, ast.Eq, ast.NotEq),
+    (ast.Add, ast.Sub, ast.Mult, ast.Div, ast.FloorDiv, ast.Mod),
+    (ast.And, ast.Or),
 )
 _SECURITY = re.compile(
     r"\b(?:auth\w*|access[_ -]?control|password\w*|credential\w*|crypto\w*|"
@@ -67,6 +73,44 @@ def allowed_atom(original: str, replacement: str) -> bool:
         re.fullmatch(r"(?:0|[1-9][0-9]{0,8})", value) is not None
         for value in (original, replacement)
     )
+
+
+def validate_ast_edit(original: str, replacement: str) -> None:
+    """Admit one or two operator or literal changes while preserving AST positions."""
+
+    def compare(before, after) -> int:
+        if type(before) is not type(after):
+            if any(
+                isinstance(before, group) and isinstance(after, group) for group in _AST_OPERATORS
+            ):
+                return 1
+            raise ValueError("Mutation changes an unapproved AST node")
+        if isinstance(before, ast.Constant):
+            if before.kind != after.kind:
+                raise ValueError("Mutation changes an unapproved AST literal field")
+            if type(before.value) is type(after.value) and before.value == after.value:
+                return 0
+            if (
+                type(before.value) is type(after.value)
+                and type(before.value) in (int, bool)
+                and allowed_atom(str(before.value), str(after.value))
+            ):
+                return 1
+            raise ValueError("Mutation changes an unapproved AST literal")
+        if isinstance(before, ast.AST):
+            return sum(
+                compare(value, getattr(after, name)) for name, value in ast.iter_fields(before)
+            )
+        if isinstance(before, list):
+            if len(before) != len(after):
+                raise ValueError("Mutation changes the AST structure")
+            return sum(compare(left, right) for left, right in zip(before, after, strict=True))
+        if before != after:
+            raise ValueError("Mutation changes an unapproved AST field")
+        return 0
+
+    if not 1 <= compare(ast.parse(original), ast.parse(replacement)) <= 2:
+        raise ValueError("Mutation must change one or two approved AST positions")
 
 
 def _locations(line: str, line_edits: list[Atom]) -> list[tuple[int, int, str]]:

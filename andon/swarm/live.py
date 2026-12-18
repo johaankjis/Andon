@@ -15,7 +15,13 @@ from andon.diff import decode_source, source_file, source_lines
 from andon.llm import Fireworks, InferenceError
 from andon.models import Hunk, Mutant, MutantStatus, Style
 from andon.sandbox import evaluate_mutant, validate_mutant
-from andon.swarm.edits import EditProposal, admit_prior, render_edit, within_business_scope
+from andon.swarm.edits import (
+    EditProposal,
+    admit_prior,
+    render_edit,
+    validate_ast_edit,
+    within_business_scope,
+)
 from andon.swarm.engine import (
     Equivalence,
     Rework,
@@ -272,6 +278,8 @@ async def inspect_live(
                 start = perf_counter()
                 try:
                     patched = validate_mutant(repo, hunks, mutant)
+                    original, _ = decode_source(file, source_file(repo, file).read_bytes())
+                    validate_ast_edit(original, patched)
                 finally:
                     measure("validation", (perf_counter() - start) * 1000)
                 fingerprint = (file, hashlib.sha256(patched.encode()).digest())
@@ -320,7 +328,7 @@ async def inspect_live(
                         for phase, elapsed in stage_metrics.items():
                             measure(phase, elapsed)
                 if result.status == MutantStatus.ERROR:
-                    raise RuntimeError("The isolated mutation test infrastructure failed")
+                    raise RuntimeError("The mutation test executor failed")
                 data = {"id": ident, "test_ms": result.latency_ms}
                 if result.status == MutantStatus.KILLED:
                     data["killed_by"] = result.killed_by

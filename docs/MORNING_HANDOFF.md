@@ -1,5 +1,54 @@
 # Andon morning handoff
 
+## Fireworks activation on the existing T3 host
+
+The `andon/demo-ast` branch adds `ANDON_SANDBOX_BACKEND=reviewed-demo`.
+This is an opt-in local path for the built-in weak and reworked checkout
+snapshots. It uses the existing Fireworks instruction schema and swarm.
+Each proposal names one or two existing tokens. Andon renders the changes
+and checks that the full Python AST differs only at approved operator or
+literal positions. Before running pytest, the executor verifies the pinned
+snapshot and reconstructs and checks the patch again. The test subprocess
+runs in a disposable copy with a reduced environment and resource limits.
+
+AST validation controls which edits Andon admits. It provides no filesystem
+or network sandbox. This path relies on the reviewed checkout and its pinned
+tests. Rootless Docker remains the advanced execution backend. Mock runs
+continue to use the reviewed mutation catalog.
+
+Use the ignored `.env` or a secure environment for `FIREWORKS_API_KEY`.
+Set `FIREWORKS_JUDGE_MODEL` to a deployment available to your account. It
+also writes rework orders. Set `FIREWORKS_SLOW_MODEL` to your standard
+generator deployment. Set `FIREWORKS_SWARM_MODEL` only when you have a
+verified Ultra-fast deployment ID for the default live route. Keep
+`FIREWORKS_BASE_URL` at the Fireworks default unless your deployment
+requires a different Fireworks endpoint.
+
+After authorizing inference, start with a single mutation in a disposable
+copy of the existing checkout. The smoke script limits the Git diff to one
+refund comparison while retaining the built-in runnable snapshot.
+
+```bash
+uv sync --locked
+ANDON_INFERENCE_MODE=live ANDON_SANDBOX_BACKEND=reviewed-demo \
+  ANDON_GENERATIONS=1 ANDON_POPULATION=1 ANDON_GEN_DEADLINE_MS=20000 \
+  uv run --locked python scripts/live_smoke.py --allow-live --no-ultra
+```
+
+For a verified Ultra-fast deployment, omit `--no-ultra`. To inspect the full
+reviewed checkout after authorizing that workload, run:
+
+```bash
+ANDON_INFERENCE_MODE=live ANDON_SANDBOX_BACKEND=reviewed-demo \
+  uv run --locked andon run --repo demo/checkout --base demo-base --no-ultra \
+  --task "Verify integer-cent partial refund boundaries"
+```
+
+Read the receipt path printed by the CLI. Exit 0 indicates a passing
+inspection, exit 1 indicates a survivor, and exit 4 indicates an unverified
+inspection. Model calls and available usage are recorded when Fireworks
+returns them. This integration used mocked Fireworks responses.
+
 ## Phase 3 readiness checkpoint
 
 The audit started on clean `andon/overnight` at

@@ -26,6 +26,7 @@ from uuid import uuid4
 from andon.config import Settings
 from andon.diff import decode_source, source_file, source_lines
 from andon.models import Hunk, Mutant, MutantStatus
+from andon.swarm.edits import admit_prior, validate_ast_edit
 
 # Each digest covers the complete runnable demo snapshot, including its mutation catalog.
 _REVIEWED_DEMO_SHA256: frozenset[str] = frozenset(
@@ -565,7 +566,11 @@ async def _run_container(
 
 
 async def sandbox_ready(settings: Settings) -> str:
-    """Verify isolated pytest and return the locally resolved immutable image ID."""
+    """Check the configured live backend and return a pinned Docker image if used."""
+    if settings.sandbox_backend == "reviewed-demo":
+        if not shutil.which("prlimit", path=os.defpath):
+            raise RuntimeError("The reviewed demo runner requires prlimit")
+        return ""
     try:
         with TemporaryDirectory(prefix="andon-docker-check-") as directory:
             workspace = Path(directory).resolve()
@@ -719,11 +724,19 @@ async def run_pytest(
     settings: Settings | None = None,
 ) -> TestRun:
     """Run a bounded subprocess with no inherited credentials or pytest plugins."""
-    if settings is not None and settings.inference_mode == "live":
-        return await _run_rootless_pytest(workspace, settings, timeout, tests, coverage, timings)
+    local_live = settings is not None and settings.inference_mode == "live"
+    if local_live:
+        if settings.sandbox_backend != "reviewed-demo":
+            return await _run_rootless_pytest(
+                workspace, settings, timeout, tests, coverage, timings
+            )
+        if digest not in _REVIEWED_DEMO_SHA256:
+            return TestRun(
+                set(), set(), "Live local execution requires a built-in reviewed checkout snapshot"
+            )
 
     limiter = shutil.which("prlimit", path=os.defpath)
-    isolated = _isolation(workspace)
+    isolated = None if local_live else _isolation(workspace)
     if not limiter or (isolated is None and not trusted_demo(digest)):
         return TestRun(set(), set(), "No usable isolation or SHA-reviewed demo snapshot")
     prefix, work = isolated if isolated is not None else ([], workspace)
@@ -805,17 +818,41 @@ async def evaluate_mutant(
     status = MutantStatus.ERROR
     killed_by: list[str] = []
     live = settings.inference_mode == "live"
+    local_live = live and settings.sandbox_backend == "reviewed-demo"
     if tests and reviewed != live:
         try:
             with TemporaryDirectory(prefix="andon-mutant-") as directory:
                 workspace = Path(directory).resolve()
                 source = workspace / "source"
                 copying = perf_counter()
-                digest = await snapshot_workspace(Path(repo).resolve(), source, live=live)
+                digest = await snapshot_workspace(
+                    Path(repo).resolve(), source, live=live and not local_live
+                )
                 if timings is not None:
                     timings["sandbox_initialization"] = (perf_counter() - copying) * 1000
                 if expected_digest is not None and digest != expected_digest:
                     raise RuntimeError("The checkout changed after baseline coverage")
+                if local_live:
+                    if expected_digest is None or digest not in _REVIEWED_DEMO_SHA256:
+                        raise RuntimeError(
+                            "Live local mutation requires a matching reviewed baseline"
+                        )
+                    if mutant.file not in _DEMO_FILES:
+                        raise ValueError(
+                            "Only reviewed checkout implementation files can be mutated"
+                        )
+                    hunk = Hunk(
+                        file=mutant.file,
+                        start=mutant.line_start,
+                        end=mutant.line_end,
+                        text=mutant.original,
+                    )
+                    if admit_prior(mutant, hunk) is None:
+                        raise ValueError("Mutation does not reproduce from approved instructions")
+                    original, _ = decode_source(
+                        mutant.file, source_file(source, mutant.file).read_bytes()
+                    )
+                    validate_ast_edit(original, patched)
                 if live or (trusted_demo(digest) and _catalog_match(source, mutant)):
                     expected, encoding = _patched_source(source, mutant)
                     if expected == patched:

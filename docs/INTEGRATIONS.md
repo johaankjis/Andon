@@ -79,3 +79,14 @@ For a different Python target, preinstall its test dependencies in a trusted
 image. Project tests run in a read-only copy with a bounded temporary directory
 and no network access. The original working tree and host socket are outside
 the test container. A dirty or unavailable executor leaves the gate unverified.
+
+## Live checkout demo on the local runner
+
+Set `ANDON_SANDBOX_BACKEND=reviewed-demo` with live inference to run
+the built-in checkout on the existing bounded subprocess runner.
+Full snapshot digests are compiled into the application. User-supplied
+mock fixture hashes have no effect on live admission. The executor
+validates AST edits before creating a mutated copy. The local runner
+requires `prlimit` and trusts the reviewed fixture and tests.
+See the Fireworks activation section of `MORNING_HANDOFF.md` for the
+opt-in single-mutation command.

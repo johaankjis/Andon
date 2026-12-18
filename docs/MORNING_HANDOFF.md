@@ -1,5 +1,58 @@
 # Andon morning handoff
 
+## Controlled ten-attempt swarm and builder trial
+
+Run `r_37cccb626e4648b7` started ten generation requests within 22 ms.
+It completed in 3.188 seconds. The generation calls took 1.253–1.888 seconds
+each, with a 1.495-second median. The equivalence request took 0.795 seconds.
+The run used 11 of 21 permitted requests, 3,799 prompt tokens and 5,017
+completion tokens. All finish reasons were `stop`. Per-request details are
+below. Dollar cost was unavailable.
+
+| Request | Served model | Latency | Prompt | Completion | Reasoning |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Generation 1 | `deepseek-v4p1-flash-1214-ultrafast` | 1603.8 ms | 354 | 408 | 347 |
+| Generation 2 | `deepseek-v4p1-flash-1214-ultrafast` | 1253.0 ms | 358 | 253 | 149 |
+| Generation 3 | `deepseek-v4p1-flash-1214-ultrafast` | 1858.8 ms | 388 | 793 | 573 |
+| Generation 4 | `deepseek-v4p1-flash-1214-ultrafast` | 1284.9 ms | 353 | 257 | 157 |
+| Generation 5 | `deepseek-v4p1-flash-1214-ultrafast` | 1711.1 ms | 373 | 664 | 558 |
+| Generation 6 | `deepseek-v4p1-flash-1214-ultrafast` | 1308.6 ms | 386 | 564 | 438 |
+| Generation 7 | `deepseek-v4p1-flash-1214-ultrafast` | 1385.4 ms | 384 | 486 | 351 |
+| Generation 8 | `deepseek-v4p1-flash-1214-ultrafast` | 1386.1 ms | 353 | 398 | 302 |
+| Generation 9 | `glm-5p3` | 1887.5 ms | 292 | 76 | 0 |
+| Generation 10 | `deepseek-v4p1-flash-1214-ultrafast` | 1888.4 ms | 384 | 937 | 858 |
+| Equivalence | `deepseek-v4p1-flash-1214-ultrafast` | 794.8 ms | 174 | 181 | 112 |
+
+One accepted candidate allowed a zero-cent refund. Its covering test killed
+it. Nine generation responses failed strict structured-response handling.
+Live mutation diversity and deduplication remain unverified at this size.
+The receipt was unverified. The recorded dashboard replay preserves the
+killed candidate, rejection counts, scent and specialist updates, and verdict.
+
+```bash
+uv run --locked andon replay fixtures/events/live-nexus-swarm10.jsonl
+```
+
+The isolated builder trial is staged under `.andon/nexus-builder-uxemhikv`.
+The launcher uses Claude Code 2.1.352 and a dedicated configuration directory.
+It selects Nexus Auto with Fireworks-only routing and retrieves the stored
+credential via the Nexus key helper. Existing provider settings are outside
+that directory. Stop using the launcher to revert. Its task file references
+the earlier live survivor `r_4b9514fa96cc472b` and requests the exact reviewed
+refund test overlay. The checkout digest admits the reviewed overlay bytes.
+
+The builder launch itself needs inference authorization. After the builder
+changes only the tests, run the offline reinspection helper, which uses
+the prior live receipt and real tests with a network-denying transport:
+
+```bash
+uv run --locked python .andon/nexus-builder-uxemhikv/reinspect.py
+```
+
+A disposable rehearsal passed and killed the earlier survivor with zero
+model calls. The staged weak checkout still returns cord in the offline recheck. Its
+real builder action awaits authorization.
+
 ## Nexus Auto live verification
 
 Run `r_4b9514fa96cc472b` verified the single-mutation path with a 1,024-token

@@ -235,3 +235,29 @@ matches catalog case `m201`. The live path generated the instruction from
 Fireworks and does not load the fixture catalog. The authoritative checkout
 was unchanged. Receipts and events are under the ignored run directory
 `.andon/nexus-smoke-yhwvhr83`.
+
+## Controlled ten-attempt Nexus Auto validation
+
+Recorded live run `r_37cccb626e4648b7` used one generation, ten concurrent
+generation attempts, Fireworks-only routing, zero retries, the reviewed-demo
+runner, a request cap of 21, and a rework-model cap of one. Ten generation
+requests began within 22 ms. The run made 11 HTTP requests, including one
+equivalence judgment. Ten requests were served by
+`deepseek-v4p1-flash-1214-ultrafast` and one by `glm-5p3`. Every request
+returned HTTP 200 with finish reason `stop`. Usage was 3,799 prompt and 5,017
+completion tokens, including 3,845 reasoning tokens. Dollar cost was unavailable.
+
+One valid zero-refund mutant ran and was killed. Nine generation responses
+failed strict structured-response handling. The run produced no valid duplicate or survivor. Scent evaporated to 0.05 and the specialist
+weight for the killed null mutation dropped to about 0.110. The receipt
+correctly reported an unverified inspection in 3.188 seconds. The new
+diagnostics identify schema failure types on future runs without storing
+response contents. Deduplication and rework limits passed mocked checks.
+
+The dashboard tests verified the actual live event log and its server replay.
+The original run is preserved in `fixtures/events/live-nexus-swarm10.jsonl`.
+A private Claude Code configuration, locally installed binary, Nexus key
+helper, and separate reviewed checkout are ready for the builder trial.
+An offline rehearsal applied the reviewed test overlay and killed the
+earlier live survivor in a passing reinspection with zero inference calls.
+Claude Code did not run a builder session.

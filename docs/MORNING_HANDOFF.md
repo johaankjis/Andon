@@ -59,7 +59,8 @@ and was grouped by the existing rework deduplication.
 - After generation 1, arithmetic and state had weights of 19.48% and
   17.66%, and accounted for six generation 2 jobs including the three
   parent-derived jobs. Null rose from 14.03% to 17.29% after its
-  generation 2 survivor. Generation 3 sampled two null jobs.
+  generation 2 survivor. Generation 3 scheduled two null jobs, one inherited
+  from that survivor and one drawn from the updated weights.
 - Generation 2 scheduled three two-parent jobs using live generation 1
   survivors. Two generation calls truncated. The third produced a new
   two-region AST-valid patch, `m_2_1`, but its equivalence response
@@ -87,10 +88,26 @@ described the direction of the changed comparison incorrectly.
 
 ### Independent review
 
-A fresh Codex reviewer using `gpt-6.2-sol` is reviewing clean integration
-checkpoint `b8f5c63a2147c87c83fba139bfd29af52fa5d42a` in an isolated T3
-worktree. Its application files match the multi-generation run checkpoint
-`b4981896e371d394dfcb2dfdcfd428bae2bb8913`. Review findings are pending.
+A fresh Codex reviewer using `gpt-6.2-sol` completed an isolated review of
+integration checkpoint `b8f5c63a2147c87c83fba139bfd29af52fa5d42a`.
+The application, dashboard, executors, tests and dependencies matched the
+live application checkpoint `b4981896e371d394dfcb2dfdcfd428bae2bb8913`.
+The reviewer passed 49 focused offline tests and Ruff, ran the production AST
+validator on all 17 recorded distinct patches, and reconciled the 59 requests,
+verdicts, lineage and usage against the receipts and replays. Live routing and
+covering-test outcomes were checked against those historical artifacts.
+
+- **P2. Ground rework in the patch.** The rework prompt and local fallback can
+  inherit an incorrect rationale. In `m_1_3`, tightening `>` to `>=`
+  rejects a refund equal to the remaining balance. The accepted order focused
+  on exceeding the balance and missed equality. For submission, use the
+  earlier refund-boundary builder trial as the rework demonstration.
+- **P3. Surface replay lineage and rejection details in the dashboard.** The
+  reducer omits scheduled parents and keeps generic rejection reasons. Use the
+  raw JSONL for parent selection, duplicate links, and the distinction between
+  generation and judge truncation.
+
+The findings remain open on the reviewed application checkpoint.
 <t3-thread://v2/214ef463-8ab8-4ced-aae2-db0dbf63011f/thread:delegated-task:command%3Amcp%3A57df8c6b-1e43-4586-803f-705c15fc4e7a%3Adelegate-task%3Ac3798df5-d5fc-4520-8fce-3c28832f2f90>
 
 ### Submission tasks

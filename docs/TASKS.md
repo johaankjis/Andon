@@ -175,6 +175,9 @@ mock loop passed on the re-reviewed integration snapshot.
 - [x] Verify repeatability and live structured rework with the bounded ten-attempt run.
 - [x] Record live multi-generation scent, specialist choices, lineage and deduplication.
 - [x] Preserve replay recordings, receipts and per-request Nexus usage.
+- [x] Complete the isolated review of the exact integration checkpoint.
+- [ ] Ground rework suggestions in the patched behavior.
+- [ ] Display scheduled parents and detailed rejections in dashboard replay.
 - [ ] Verify a two-parent live child through equivalence and covering tests in any separately authorized future work.
 
 2026-12-18. The bounded runs used 18 and 41 requests. The two-parent live

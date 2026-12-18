@@ -40,7 +40,10 @@ def test_render_typed_edit_rejects_inserted_call():
         )
 
 
-async def test_live_generation_and_crossover_from_mocked_fireworks(tmp_path, monkeypatch):
+@pytest.mark.parametrize("invalid_rework", [False, True])
+async def test_live_generation_and_crossover_from_mocked_fireworks(
+    tmp_path, monkeypatch, invalid_rework
+):
     target = tmp_path / "totals.py"
     target.write_text(SOURCE)
     hunk = Hunk(
@@ -76,7 +79,16 @@ async def test_live_generation_and_crossover_from_mocked_fireworks(tmp_path, mon
             result = {"equivalent": False, "reason": "Different output"}
         elif "plain-language" in prompt:
             assert "reasoning_effort" not in payload
+            schema = payload["response_format"]
+            assert schema["type"] == "json_schema"
+            rework_schema = schema["json_schema"]["schema"]
+            assert rework_schema["required"] == ["order"]
+            assert not rework_schema["additionalProperties"]
+            assert 'Example: {"order":' in prompt
             result = {"order": "Check the different order threshold with a regression test."}
+            if invalid_rework:
+                result["extra"] = "Rejected even alongside a valid order"
+
         else:
             assert payload["response_format"]["type"] == "json_schema"
             assert payload["reasoning_effort"] == "low"
@@ -137,10 +149,18 @@ async def test_live_generation_and_crossover_from_mocked_fireworks(tmp_path, mon
     assert any("cents > 125" in patched and "cents + 15" in patched for patched in evaluated)
     assert any(kind == "scent.updated" for kind, _ in events)
     assert sum("plain-language" in call for call in calls) == 1
-    assert result.orders == [
-        "Check the different order threshold with a regression test.",
-        "Add a regression test in totals.py for this behavior: Adjusts an order amount",
+    fallback = "Add a regression test in totals.py for this behavior: Adjusts an order amount"
+    model_order = "Check the different order threshold with a regression test."
+    assert result.orders == [fallback if invalid_rework else model_order, fallback]
+    rework = [
+        request
+        for request in result.metrics.inference_requests
+        if request.response_schema == "Rework"
     ]
+    assert len(rework) == 1
+    assert rework[0].failure_category == ("schema" if invalid_rework else None)
+    if invalid_rework:
+        assert rework[0].validation_errors == [{"code": "extra_forbidden", "path": "<unknown>"}]
     assert any(
         kind == "mutant.rejected" and data.get("detail") == "duplicate" for kind, data in events
     )

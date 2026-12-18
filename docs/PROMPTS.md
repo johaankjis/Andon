@@ -1,8 +1,8 @@
 # Prompts
 
-The live swarm uses Fireworks Chat Completions. Generation requests use
-`response_format.type=json_schema`. Equivalence and rework use
-`json_object`. Pydantic validates every response locally.
+The live swarm uses Fireworks Chat Completions. Generation and rework use
+`response_format.type=json_schema`. Equivalence uses `json_object`.
+Pydantic validates every response locally.
 
 ## Implemented live contract
 
@@ -23,11 +23,16 @@ scope, rendered syntax and full AST. Edits span at most three lines. A
 two-parent crossover requires an edit in each parent's region. Previous
 receipts store the rendered mutation and use the existing replay checks.
 
-`FIREWORKS_GENERATION_REASONING_EFFORT` optionally sends `none` or `low` to
-the generation endpoint. Its default omits the parameter. Fireworks
-documents that thinking-only deployments may reject disabled reasoning.
-Compatibility of the new schema and effort settings on the account's Nexus
-Auto route needs an authorized live test.
+`FIREWORKS_GENERATION_REASONING_EFFORT` optionally sends `none` or `low` on
+generation requests. Omitting it uses the provider default. Thinking-only
+deployments may reject `none`. `FIREWORKS_JUDGE_REASONING_EFFORT` optionally
+sends `medium` or `high` on equivalence requests only. Nexus Auto can route
+these requests to models with different effort mappings. The live low-effort
+verification and model mix are recorded in the morning handoff.
+
+Rework requests ask for exactly one string field, `order`, with an example.
+The response schema rejects extra fields. An invalid or unavailable response
+uses the deterministic order derived from the accepted mutation rationale.
 
 ## Original attacker design
 

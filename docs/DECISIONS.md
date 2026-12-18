@@ -135,3 +135,11 @@ reasoning-effort rejection. The client does not resend without the option.
 Generation can opt into low effort independently of equivalence judging,
 which defaults to the provider's setting and can explicitly request medium
 or high where supported. Requested effort is not evidence of a token cap.
+
+## D18, 2026-12-18. Constrain live rework responses to the validated order schema
+
+The live rework prompt requests exactly one plain-language order string and
+includes a shape example. Chat Completions receives the existing Rework model
+as a JSON Schema, including the extra-field prohibition. Local validation and
+the deterministic fallback still apply. The low-effort live comparison was
+completed before this change to keep the rework request comparable.

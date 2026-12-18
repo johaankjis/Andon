@@ -4,7 +4,8 @@
 
 * OpenAI compatible endpoint: `POST {FIREWORKS_BASE_URL}/chat/completions` with `Authorization: Bearer {FIREWORKS_API_KEY}`. Default base URL `https://api.fireworks.ai/inference/v1`.
 * Model ids come from env: `FIREWORKS_SWARM_MODEL`, `FIREWORKS_JUDGE_MODEL`, and `FIREWORKS_SLOW_MODEL` (the same model without Ultra-fast, used by `--no-ultra` for the side by side demo). Pick Ultra-fast enabled models in the Fireworks console once the account has access; do not hardcode ids.
-* Use `response_format: {"type": "json_object"}` and validate with pydantic.
+* Send JSON schemas for mutation generation and rework. Send JSON object mode for equivalence. Validate every response locally with Pydantic.
+* Set `FIREWORKS_GENERATION_REASONING_EFFORT=low` for the tested Nexus Auto generation setting. Keep judge effort at the provider default or explicitly set `FIREWORKS_JUDGE_REASONING_EFFORT=medium` or `high` on a compatible deployment. Requests that reject the setting are not resent without it.
 * Track `usage.prompt_tokens` and `usage.completion_tokens` from every response. Cost = tokens x per million prices from env (`ANDON_PRICE_IN_PER_M`, `ANDON_PRICE_OUT_PER_M`). Record latency per call.
 * One shared `httpx.AsyncClient` with HTTP/2 and connection pooling; semaphore from `ANDON_MAX_INFLIGHT`.
 * Retries: one retry on 429 or 5xx with 200 ms jitter, then drop the call. Never block the generation on a straggler: each generation has a deadline (`ANDON_GEN_DEADLINE_MS`, default 6000) after which outstanding calls are cancelled.

@@ -164,7 +164,12 @@ get a model suggestion after the verified facts. Explanations never affect verdi
 
 ## D21, 2026-12-18. Submission claims follow recorded evidence
 
-The entry is in the Indie track and the Nexus Auto category. The live builder and
-swarm were both served through Nexus Auto by the same open model, so D3's goal of
+The live builder and swarm were both served through Nexus Auto by the same open model, so D3's goal of
 different model families is not demonstrated. Public documents make no claim about
 cost or about speed against a standard deployment.
+
+## D22, 2026-12-18. Registration, deadline and license
+
+The requested registration is the Startup track with Open + closed model selection,
+subject to organizer approval. The official updated deadline is December 20, 2026 at
+11:59 PM Eastern. The project is released under the MIT License.

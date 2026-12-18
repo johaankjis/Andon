@@ -17,7 +17,7 @@ Read these before writing code, in this order:
 
 ## Hackathon rules that affect code
 
-This is an entry for the Fireworks Ultra-fast Buildathon (Dec 14 to 20, 2026, submissions due Mon Dec 21 07:59 UTC). Judging weighs **how well the project uses Fireworks Nexus** first. So:
+This is an entry for the Fireworks Ultra-fast Buildathon (Dec 14 to 20, 2026, submissions due Sun Dec 20 at 11:59 PM Eastern, which is Mon Dec 21 04:59 UTC). Judging weighs **how well the project uses Fireworks Nexus** first. So:
 
 * Build this project through Nexus (`nexus auto` in Claude Code, Codex or OpenCode). Do not route build sessions through other providers if you can avoid it, because only Nexus usage shows up on the Nexus dashboard we demo.
 * The swarm calls Fireworks hosted open models directly through the Fireworks API. Model ids come from env vars, never hardcode them.

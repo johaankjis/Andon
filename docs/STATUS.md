@@ -318,5 +318,5 @@ lineage and rejection details. Application files still match the review.
 ## Release freeze
 
 Application frozen and independently reviewed at `dc47d95`. See the first section of
-`MORNING_HANDOFF.md`. Publishing, the license, the video and the Nexus screenshots
+`MORNING_HANDOFF.md`. The license is MIT. The video and the Nexus screenshots
 await the repository owner.

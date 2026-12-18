@@ -1,7 +1,8 @@
 # Submission kit
 
-Fireworks Ultra-fast Buildathon. **Indie track, Nexus Auto category.**
-Submissions close Monday, December 21, 2026 at 07:59 UTC (2:59 AM Eastern).
+Fireworks Ultra-fast Buildathon. Requested registration: **Startup track,
+Open + closed model selection**, subject to organizer approval.
+Submissions close Sunday, December 20, 2026 at 11:59 PM Eastern.
 
 ## Short description
 
@@ -78,16 +79,17 @@ Ready:
 - [x] Demo script, replays and mock backup
 - [x] Receipts for every quoted number
 - [x] Independent review of the exact application commit, `dc47d95`
+- [x] MIT License
+- [x] Finished branch and `demo-base` tag prepared for `main`
 - [x] Secret and private path scan of tracked files and Git history
 
 For you to do:
 
-- [ ] Choose a license. The repository has none, so others have no right to reuse it.
-- [ ] Confirm the registration shows Indie and Nexus Auto, under your Nexus email.
+- [ ] Get organizer approval for Startup with Open + closed model selection, and check
+      that the registration uses your Nexus email.
+- [ ] Ask the organizers whether that selection needs a closed model in use. Every model
+      recorded in the receipts is open.
 - [ ] Capture the Nexus screenshots.
 - [ ] Record the two-minute video from [DEMO.md](DEMO.md).
-- [ ] Approve merging `andon/demo-ast` into `main` and pushing it.
-- [ ] Push the `demo-base` tag as well. The full checkout inspection needs it:
-      `git push origin demo-base`
 - [ ] Make the repository public, then test the README steps from a fresh clone.
 - [ ] Submit the repository and video links before the deadline.

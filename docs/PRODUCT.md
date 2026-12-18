@@ -40,7 +40,7 @@ Their job to be done: "Let my agents ship without me reading every diff, and giv
 
 * **Nexus usage:** Nexus Auto routes the swarm, the equivalence check, the rework writer and the Claude Code builder used in the live demo.
 * **Ultra-fast is load bearing:** multiple swarm generations inside one agent turn only works when each call returns almost instantly. A live comparison with a standard deployment has not been measured.
-* **Customers could use it tomorrow (Indie track, Nexus Auto category):** one install, works with the agent a team already uses, exit code based so it drops into any pipeline.
+* **Customers could use it tomorrow (Startup track, requested):** one install, works with the agent a team already uses, exit code based so it drops into any pipeline.
 
 ## Prior art and how we differ
 

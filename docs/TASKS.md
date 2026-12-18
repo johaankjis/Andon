@@ -4,7 +4,7 @@ Owners are defaults; reassign by editing this file. Agents pick the lowest numbe
 
 Owner key: `claude` (Claude Code via Nexus), `codex` (Codex via Nexus), `opencode` (OpenCode via Nexus), `antigravity`, `human`.
 
-Schedule (US Eastern): build Tue Dec 15 and Wed Dec 16, **rest day Thu Dec 17**, showcase Fri Dec 18 at 12:00 PM ET, polish Sat and Sun, **submit before Mon Dec 21 2:59 AM ET** (07:59 UTC).
+Schedule (US Eastern): build Tue Dec 15 and Wed Dec 16, **rest day Thu Dec 17**, showcase Fri Dec 18 at 12:00 PM ET, polish Sat and Sun, **submit before Sun Dec 20 11:59 PM ET** (updated deadline).
 
 ---
 
@@ -98,7 +98,7 @@ Only if T9 is solid by Saturday noon. Per `SWARM.md`.
 ### T13 Submission (`human`)
 - [ ] video recorded per `DEMO.md`, backup take saved
 - [ ] Nexus dashboard screenshot included
-- [ ] README final, repo public, HackerSquad submission done before Mon 2:59 AM ET
+- [ ] README final, repo public, HackerSquad submission done before Sun Dec 20 11:59 PM ET
 
 ---
 

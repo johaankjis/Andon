@@ -13,8 +13,8 @@ behavior is untested.
 *Replay of live run `r_4b9514fa96cc472b`. A model changed `>` to `>=` in a refund
 check, every covering test still passed, and Andon pulled the cord in 3.7 seconds.*
 
-Built for the Fireworks Ultra-fast Buildathon, December 2026. Indie track, Nexus
-Auto category.
+Built for the Fireworks Ultra-fast Buildathon, December 2026. Requested registration:
+Startup track, Open + closed model selection, subject to organizer approval.
 
 ## The problem
 
@@ -210,6 +210,10 @@ four closed. It kept one rare case open and found one minor issue, both listed b
   so a limited run can make fewer rework requests than allowed, never more.
 - The recorded live runs predate the current rework orders, which have been tested
   with mocked models only.
+
+## License
+
+[MIT](LICENSE). Copyright 2026 Johaan Kathilankal Jis.
 
 ## More
 

@@ -8,7 +8,7 @@ import httpx
 from pydantic import BaseModel
 
 from andon.config import Settings
-from andon.models import Metrics
+from andon.models import InferenceRequest, Metrics
 
 Response = TypeVar("Response", bound=BaseModel)
 
@@ -80,13 +80,17 @@ class Fireworks:
                         )
                         started = perf_counter()
                         self.metrics.model_calls += 1
+                        request = InferenceRequest(response_schema=response.__name__)
+                        self.metrics.inference_requests.append(request)
                         try:
                             result = await self.client.post(
                                 "chat/completions", json=payload, headers=headers
                             )
                         finally:
                             self._inflight -= 1
-                            self.latency_ms += (perf_counter() - started) * 1000
+                            request.latency_ms = (perf_counter() - started) * 1000
+                            self.latency_ms += request.latency_ms
+                    request.http_status = result.status_code
                     if attempt < self.settings.fireworks_max_retries and (
                         result.status_code == 429 or result.status_code >= 500
                     ):
@@ -96,12 +100,16 @@ class Fireworks:
                     body = result.json()
                     served = body.get("model")
                     if isinstance(served, str) and re.fullmatch(r"[A-Za-z0-9._:/-]{1,160}", served):
+                        request.served_model = served
                         self.metrics.served_models[served] = (
                             self.metrics.served_models.get(served, 0) + 1
                         )
-                    self._usage(body.get("usage"))
+                    self._usage(body.get("usage"), request)
                     choice = body["choices"][0]
-                    if choice.get("finish_reason") == "length":
+                    finish = choice.get("finish_reason")
+                    if isinstance(finish, str) and re.fullmatch(r"[a-z_]{1,32}", finish):
+                        request.finish_reason = finish
+                    if finish == "length":
                         raise InferenceError("Fireworks exhausted the output token budget")
                     content = choice["message"]["content"]
                     if not isinstance(content, str) or not content.strip():
@@ -125,15 +133,20 @@ class Fireworks:
             raise InferenceError("Fireworks request failed or produced invalid JSON") from exc
         raise InferenceError("Fireworks request failed")
 
-    def _usage(self, usage: object) -> None:
+    def _usage(self, usage: object, request: InferenceRequest) -> None:
         fields = ("prompt_tokens", "completion_tokens")
         values = usage if isinstance(usage, dict) else {}
         for field in fields:
             value = values.get(field)
             if type(value) is int and value >= 0:
+                setattr(request, field, value)
                 setattr(self.metrics, field, (getattr(self.metrics, field) or 0) + value)
             else:
                 self._usage_complete = False
+        details = values.get("completion_tokens_details")
+        reasoning = details.get("reasoning_tokens") if isinstance(details, dict) else None
+        if type(reasoning) is int and reasoning >= 0:
+            request.reasoning_tokens = reasoning
         prices = self.settings.price_in_per_m, self.settings.price_out_per_m
         tokens = self.metrics.prompt_tokens, self.metrics.completion_tokens
         if self._usage_complete and all(value is not None for value in (*prices, *tokens)):

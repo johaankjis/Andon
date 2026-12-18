@@ -92,6 +92,17 @@ class Event(BaseModel):
     data: dict[str, Any] = Field(default_factory=dict)
 
 
+class InferenceRequest(BaseModel):
+    response_schema: str
+    latency_ms: float = 0
+    http_status: int | None = None
+    served_model: str | None = None
+    finish_reason: str | None = None
+    prompt_tokens: int | None = None
+    completion_tokens: int | None = None
+    reasoning_tokens: int | None = None
+
+
 class Metrics(BaseModel):
     attacks: int = 0
     valid: int = 0
@@ -101,6 +112,7 @@ class Metrics(BaseModel):
     wall_ms: float = 0
     model_calls: int = 0
     served_models: dict[str, int] = Field(default_factory=dict)
+    inference_requests: list[InferenceRequest] = Field(default_factory=list)
     prompt_tokens: int | None = None
     completion_tokens: int | None = None
     cost_usd: float | None = None

@@ -218,3 +218,20 @@ The follow-up gives Nexus Auto a 1,024-token minimum completion budget and
 reports output exhaustion and missing visible content explicitly. Mocked
 regressions cover routing, served-model reporting, disabled retries, and
 truncation. A second live attempt awaits authorization.
+
+### Authorized second Nexus Auto smoke
+
+Run `r_4b9514fa96cc472b` completed live generation, equivalence judgment,
+reviewed selected pytest execution, and rework. All three calls were
+served by `deepseek-v4p1-flash-1214-ultrafast` and finished with `stop`.
+Andon recorded 539 prompt tokens and 690 completion tokens, of which 409
+were reasoning tokens. Inference took 2,961 ms in total and the full run
+took 3,717 ms. Dollar cost was unavailable.
+
+Fireworks independently proposed changing the reviewed refund comparison
+from `>` to `>=`. It survived the covering tests, and Andon issued a cord
+verdict and a model-generated boundary rework order. The rendered patch
+matches catalog case `m201`. The live path generated the instruction from
+Fireworks and does not load the fixture catalog. The authoritative checkout
+was unchanged. Receipts and events are under the ignored run directory
+`.andon/nexus-smoke-yhwvhr83`.

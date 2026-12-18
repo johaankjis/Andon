@@ -20,7 +20,7 @@ def _write(path: Path, content: str) -> None:
 
 
 def _markdown(result: InspectionResult) -> str:
-    metrics = result.metrics.model_dump(exclude={"phase_ms"})
+    metrics = result.metrics.model_dump(exclude={"phase_ms", "inference_requests"})
     lines = [
         f"# Inspection receipt {result.run_id}",
         "",

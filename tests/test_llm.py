@@ -119,7 +119,11 @@ async def test_nexus_auto_preserves_usage_when_reasoning_exhausts_output_budget(
             json={
                 "model": "fixture-reasoning-model",
                 "choices": [{"finish_reason": "length", "message": {"content": None}}],
-                "usage": {"prompt_tokens": 12, "completion_tokens": 1024},
+                "usage": {
+                    "prompt_tokens": 12,
+                    "completion_tokens": 1024,
+                    "completion_tokens_details": {"reasoning_tokens": 1024},
+                },
             },
         )
 
@@ -129,4 +133,10 @@ async def test_nexus_auto_preserves_usage_when_reasoning_exhausts_output_budget(
             await client.complete("auto", "test", ResponseBody, max_tokens=300)
         assert client.metrics.served_models == {"fixture-reasoning-model": 1}
         assert client.metrics.completion_tokens == 1024
+        request = client.metrics.inference_requests[0]
+        assert request.finish_reason == "length"
+        assert request.reasoning_tokens == 1024
+        assert request.served_model == "fixture-reasoning-model"
+        assert request.http_status == 200
+        assert request.latency_ms > 0
         assert client.metrics.model_calls == 1

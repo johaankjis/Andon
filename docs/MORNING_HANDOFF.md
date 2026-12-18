@@ -1,6 +1,33 @@
 # Andon morning handoff
 
-## Nexus Auto live checkpoint
+## Nexus Auto live verification
+
+Run `r_4b9514fa96cc472b` verified the single-mutation path with a 1,024-token
+budget, Fireworks-only routing, retries disabled and the reviewed-demo
+executor. The three requests returned HTTP 200 from
+`deepseek-v4p1-flash-1214-ultrafast` with finish reason `stop`.
+
+| Request | Latency | Prompt tokens | Completion tokens | Reasoning tokens |
+| --- | ---: | ---: | ---: | ---: |
+| Generation | 1,126 ms | 277 | 275 | 211 |
+| Equivalence judgment | 814 ms | 122 | 123 | 76 |
+| Rework | 1,021 ms | 140 | 292 | 122 |
+
+The full run took 3,717 ms. Fireworks proposed changing `>` to `>=` in
+the remaining-refund comparison. The edit passed AST checks and survived
+the real covering tests. Andon issued a cord receipt and suggested testing
+both the exact remaining balance and one cent above it. The live path
+generated the instruction directly and bypassed the catalog. The rendered
+patch coincides with reviewed fixture `m201`. No dollar cost was available.
+The run files are in `.andon/nexus-smoke-yhwvhr83`.
+
+For a dedicated builder, use a separate Claude Code configuration directory
+and scope Nexus to that settings file with `--settings-path`. Credential
+helper mode can keep the key in Nexus storage. Use a dedicated session and
+verify its settings before enabling an inspection hook. Scoped `nexus claude off`
+restores the worker settings when the connection is removed.
+
+## First Nexus Auto attempt
 
 Nexus CLI v0.12.9 has an authenticated encrypted-file credential. The first
 authorized Andon smoke used `auto` and the Fireworks-only Nexus provider

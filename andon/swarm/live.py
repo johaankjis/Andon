@@ -439,6 +439,7 @@ async def inspect_live(
         for field in (
             "model_calls",
             "served_models",
+            "inference_requests",
             "prompt_tokens",
             "completion_tokens",
             "cost_usd",

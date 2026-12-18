@@ -90,3 +90,10 @@ Receipts and final events include additive counts by served model when
 Fireworks provides the response model ID. Nexus Auto can be scoped to
 Fireworks using the provider header supported by the official Nexus CLI.
 The single-mutation verification disables transport retries.
+
+## D13, 2026-12-18. Record per-request inference diagnostics
+
+Receipts and run-completion events include response schema, served model,
+finish reason, HTTP status, request latency, and available input, output,
+and reasoning-token counts. This metadata excludes prompts, response text,
+and credentials.

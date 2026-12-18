@@ -198,3 +198,23 @@ was preserved. The mock stop, rework and comparison run still completed.
 Actual Fireworks deployment and inference behavior remain pending authorization.
 
 <t3-thread://v2/214ef463-8ab8-4ced-aae2-db0dbf63011f/thread:delegated-task:command%3Amcp%3A31cf2352-4919-48f7-9ea4-b4897b257cc7%3Adelegate-task%3A4ae19686-1548-49ac-8e3a-45bd1f2bbaf9>
+
+## Nexus Auto activation
+
+Nexus CLI v0.12.9 reported a signed-in account with encrypted credential
+storage and a credential expiry of 2026-12-25. The smoke process used the
+official stored-key export in memory, the official Chat Completions endpoint,
+model `auto`, and the Fireworks-only routing header. Automatic retries were
+disabled.
+
+The authorized run `r_a954ba0cf88f489c` passed baseline coverage and made one
+generation request. Fireworks reported `deepseek-v4p1-flash-1214-ultrafast`,
+247 prompt tokens and 300 completion tokens. The request took 1,251 ms and the
+run took 1,798 ms. The response used the full generation budget and failed
+instruction validation. The receipt is unverified. No judge request or mutant
+test ran. A dollar cost was unavailable.
+
+The follow-up gives Nexus Auto a 1,024-token minimum completion budget and
+reports output exhaustion and missing visible content explicitly. Mocked
+regressions cover routing, served-model reporting, disabled retries, and
+truncation. A second live attempt awaits authorization.

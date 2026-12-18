@@ -1,5 +1,22 @@
 # Andon morning handoff
 
+## Nexus Auto live checkpoint
+
+Nexus CLI v0.12.9 has an authenticated encrypted-file credential. The first
+authorized Andon smoke used `auto` and the Fireworks-only Nexus provider
+header at the standard Fireworks Chat Completions endpoint. It used the
+stored credential for that process only. Fireworks reported
+`deepseek-v4p1-flash-1214-ultrafast` for its one generation request, which took
+1.251 seconds and used 247 prompt and 300 completion tokens. Baseline tests
+passed. The response used the full 300-token allowance and produced no
+valid mutation instruction. Run `r_a954ba0cf88f489c` is unverified. No mutant
+or judge ran. A dollar cost was unavailable.
+
+Andon now records the served model, can disable retries, and allows at
+least 1,024 completion tokens on short Auto requests. It retains structured
+JSON validation and the reviewed-demo execution restrictions. A second
+live attempt requires separate authorization.
+
 ## Fireworks activation on the existing T3 host
 
 The `andon/demo-ast` branch adds `ANDON_SANDBOX_BACKEND=reviewed-demo`.

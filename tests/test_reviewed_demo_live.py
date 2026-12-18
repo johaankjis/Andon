@@ -68,8 +68,12 @@ async def test_mocked_fireworks_runs_new_mutant_against_real_reviewed_tests(tmp_
         else:
             assert "Verify the refund boundary" in prompt
             assert ORIGINAL.strip() in prompt
+            context = json.loads(prompt.split("Input:\n", 1)[1])
+            target = next(
+                site for site in context["sites"] if site["line"] == 37 and site["token"] == ">"
+            )
             body = {
-                "edits": [{"line": 37, "original": ">", "replacement": "<"}],
+                "edits": [{"site": target["site"], "replacement": "<"}],
                 "rationale": "Normal partial refunds are rejected",
             }
         return httpx.Response(

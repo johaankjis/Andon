@@ -1,22 +1,33 @@
 # Prompts
 
-All swarm calls use Fireworks chat completions with JSON output (`response_format: {"type": "json_object"}`), low max tokens, and temperature as listed. Every response is validated with pydantic; anything that fails validation is dropped as `invalid`. Keep prompts in `andon/swarm/prompts.py` as constants that match this file exactly.
+The live swarm uses Fireworks Chat Completions. Generation requests use
+`response_format.type=json_schema`. Equivalence and rework use
+`json_object`. Pydantic validates every response locally.
 
 ## Implemented live contract
 
-The live business-rule generator in `andon/swarm/live.py` sends the task intent,
-specialist style, numbered changed lines, and optional survivor context. Its JSON
-response has `edits` and `rationale`. Each edit provides `line`, the `original`
-token, a `replacement` token, and an optional one-based `occurrence`. The renderer
-accepts one or two edits spanning at most three lines. It accepts bounded decimal
-integers and changes within supported comparison, arithmetic, augmented
-arithmetic, boolean operation and boolean constant groups. Two-parent crossover
-requires a change in each parent region.
+The generator sends task intent, specialist style, changed code, and any
+parent mutations. It also sends numbered sites on covered lines in the
+target function. Each site lists its original token and approved
+replacements, or marks a decimal literal eligible for a bounded integer
+replacement. The response chooses one or two sites with a short rationale.
 
-The existing code is context for both generation and equivalence. The runtime
-validates scope and syntax and rejects security-sensitive input. Rework output
-is a plain-language order. These structured prompts replace the original
-free-text patch proposals below for live execution.
+```json
+{"edits":[{"site":1,"replacement":"<="}],"rationale":"Changes an inclusive boundary"}
+```
+
+The example illustrates the response shape. The supplied sites determine
+the authorized positions and replacements for each request. Andon resolves
+the site IDs locally, rejects duplicate or unlisted sites, and verifies the
+scope, rendered syntax and full AST. Edits span at most three lines. A
+two-parent crossover requires an edit in each parent's region. Previous
+receipts store the rendered mutation and use the existing replay checks.
+
+`FIREWORKS_GENERATION_REASONING_EFFORT` optionally sends `none` or `low` to
+the generation endpoint. Its default omits the parameter. Fireworks
+documents that thinking-only deployments may reject disabled reasoning.
+Compatibility of the new schema and effort settings on the account's Nexus
+Auto route needs an authorized live test.
 
 ## Original attacker design
 

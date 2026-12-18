@@ -54,6 +54,8 @@ class Fireworks:
         *,
         temperature: float = 0,
         max_tokens: int = 200,
+        schema_output: bool = False,
+        reasoning_effort: str | None = None,
     ) -> Response:
         if not model.strip():
             raise InferenceError("Configure the required Fireworks model identifier")
@@ -65,6 +67,13 @@ class Fireworks:
             # Fireworks counts reasoning and visible JSON against this single limit.
             "max_tokens": max(max_tokens, 1024) if model == "auto" else max_tokens,
         }
+        if schema_output:
+            payload["response_format"] = {
+                "type": "json_schema",
+                "json_schema": {"name": response.__name__, "schema": response.model_json_schema()},
+            }
+        if reasoning_effort is not None:
+            payload["reasoning_effort"] = reasoning_effort
         headers = (
             {"x-nexus-providers": "fireworks"}
             if model == "auto" and self.settings.fireworks_nexus_only
@@ -114,13 +123,25 @@ class Fireworks:
                             self.metrics.served_models.get(served, 0) + 1
                         )
                     self._usage(body.get("usage"), request)
-                    choice = body["choices"][0]
+                    choices = body.get("choices")
+                    if (
+                        not isinstance(choices, list)
+                        or not choices
+                        or not isinstance(choices[0], dict)
+                    ):
+                        raise InferenceError(
+                            "Fireworks response omitted the first completion choice"
+                        )
+                    choice = choices[0]
                     finish = choice.get("finish_reason")
                     if isinstance(finish, str) and re.fullmatch(r"[a-z_]{1,32}", finish):
                         request.finish_reason = finish
                     if finish == "length":
                         raise InferenceError("Fireworks exhausted the output token budget")
-                    content = choice["message"]["content"]
+                    message = choice.get("message")
+                    if not isinstance(message, dict):
+                        raise InferenceError("Fireworks response omitted the assistant message")
+                    content = message.get("content")
                     if not isinstance(content, str) or not content.strip():
                         raise InferenceError("Fireworks returned no visible JSON content")
                     try:

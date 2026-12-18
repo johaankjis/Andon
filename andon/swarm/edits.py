@@ -5,6 +5,7 @@ import io
 import re
 import tokenize
 from collections import Counter
+from dataclasses import dataclass
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -19,6 +20,7 @@ _OPERATORS = (
     frozenset(("+=", "-=", "*=", "/=", "//=", "%=")),
     frozenset(("True", "False")),
 )
+_DECIMAL = re.compile(r"(?:0|[1-9][0-9]{0,8})")
 _AST_OPERATORS = (
     (ast.Lt, ast.LtE, ast.Gt, ast.GtE, ast.Eq, ast.NotEq),
     (ast.Add, ast.Sub, ast.Mult, ast.Div, ast.FloorDiv, ast.Mod),
@@ -47,6 +49,66 @@ class EditProposal(BaseModel):
     rationale: str = Field(min_length=1, max_length=240)
 
 
+class SiteEdit(BaseModel):
+    model_config = ConfigDict(strict=True, extra="forbid")
+    site: int = Field(ge=1)
+    replacement: str = Field(min_length=1, max_length=12)
+
+
+class MutationPlan(BaseModel):
+    model_config = ConfigDict(strict=True, extra="forbid")
+    edits: list[SiteEdit] = Field(min_length=1, max_length=2)
+    rationale: str = Field(min_length=1, max_length=240)
+
+
+@dataclass(frozen=True)
+class MutationSite:
+    line: int
+    token: str
+    occurrence: int
+    allowed: tuple[str, ...] | None
+
+
+def _operator_replacements(token: str) -> tuple[str, ...]:
+    return next((tuple(sorted(group - {token})) for group in _OPERATORS if token in group), ())
+
+
+def mutation_sites(window: Hunk, eligible_lines: set[int]) -> list[MutationSite]:
+    sites = []
+    for number, line in enumerate(source_lines(window.text), start=window.start):
+        if number not in eligible_lines:
+            continue
+        counts: Counter[str] = Counter()
+        for parsed in _tokens(line):
+            token = parsed.string
+            counts[token] += 1
+            replacements = _operator_replacements(token)
+            if counts[token] <= 12 and (replacements or _DECIMAL.fullmatch(token)):
+                sites.append(MutationSite(number, token, counts[token], replacements or None))
+    return sites
+
+
+def resolve_plan(plan: MutationPlan, sites: list[MutationSite]) -> EditProposal:
+    if len({edit.site for edit in plan.edits}) != len(plan.edits):
+        raise ValueError("Mutation references the same site more than once")
+    edits = []
+    for selection in plan.edits:
+        if not 1 <= selection.site <= len(sites):
+            raise ValueError("Mutation references an unknown site")
+        target = sites[selection.site - 1]
+        if not allowed_atom(target.token, selection.replacement):
+            raise ValueError("Mutation uses a replacement outside the site's allowed choices")
+        edits.append(
+            Atom(
+                line=target.line,
+                original=target.token,
+                occurrence=target.occurrence,
+                replacement=selection.replacement,
+            )
+        )
+    return EditProposal(edits=edits, rationale=plan.rationale)
+
+
 def within_business_scope(*values: str) -> bool:
     return not any(_SECURITY.search(value.replace("_", " ")) for value in values)
 
@@ -69,10 +131,7 @@ def allowed_atom(original: str, replacement: str) -> bool:
         return False
     if any({original, replacement} <= group for group in _OPERATORS):
         return True
-    return all(
-        re.fullmatch(r"(?:0|[1-9][0-9]{0,8})", value) is not None
-        for value in (original, replacement)
-    )
+    return bool(_DECIMAL.fullmatch(original) and _DECIMAL.fullmatch(replacement))
 
 
 def validate_ast_edit(original: str, replacement: str) -> None:

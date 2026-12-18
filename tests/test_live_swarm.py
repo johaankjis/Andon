@@ -9,7 +9,14 @@ from andon.coverage_map import CoverageResult
 from andon.llm import Fireworks
 from andon.models import Hunk, MutantStatus
 from andon.swarm import live
-from andon.swarm.edits import Atom, EditProposal, render_edit
+from andon.swarm.edits import (
+    Atom,
+    EditProposal,
+    MutationPlan,
+    mutation_sites,
+    render_edit,
+    resolve_plan,
+)
 from andon.swarm.engine import inspect_swarm
 
 SOURCE = "def total(cents):\n    if cents > 100:\n        return cents + 10\n    return cents\n"
@@ -48,6 +55,7 @@ async def test_live_generation_and_crossover_from_mocked_fireworks(tmp_path, mon
         generations=2,
         breed_share=0.5,
         live_rework_request_limit=1,
+        fireworks_generation_reasoning_effort="none",
         fireworks_api_key="test",
         fireworks_swarm_model="fixture-sw",
         fireworks_judge_model="fixture-j",
@@ -66,26 +74,25 @@ async def test_live_generation_and_crossover_from_mocked_fireworks(tmp_path, mon
             result = {"equivalent": False, "reason": "Different output"}
         elif "plain-language" in prompt:
             result = {"order": "Check the different order threshold with a regression test."}
-        elif '"parents": [{' in prompt:
-            result = {
-                "edits": [
-                    {"line": 2, "original": "100", "replacement": "125"},
-                    {"line": 3, "original": "10", "replacement": "15"},
-                ],
-                "rationale": "Raises the threshold and surcharge",
-            }
         else:
-            fresh += 1
-            result = {
-                "edits": [
+            assert payload["response_format"]["type"] == "json_schema"
+            assert payload["reasoning_effort"] == "none"
+            context = json.loads(prompt.split("Input:\n", 1)[1])
+            sites = {entry["token"]: entry["site"] for entry in context["sites"]}
+            if context["parents"]:
+                edits = [
+                    {"site": sites["100"], "replacement": "125"},
+                    {"site": sites["10"], "replacement": "15"},
+                ]
+            else:
+                fresh += 1
+                edits = [
                     {
-                        "line": 2 if fresh == 1 else 3,
-                        "original": "100" if fresh == 1 else "10",
+                        "site": sites["100"] if fresh == 1 else sites["10"],
                         "replacement": "109" if fresh == 1 else "11",
                     }
-                ],
-                "rationale": "Adjusts an order amount",
-            }
+                ]
+            result = {"edits": edits, "rationale": "Adjusts an order amount"}
         return httpx.Response(
             200,
             json={
@@ -176,3 +183,39 @@ async def test_generation_deadline_cancels_model_and_returns_unverified_result(
     assert result.metrics.attacks == 1
     assert result.metrics.valid == 0
     assert "Incomplete live inspection" in result.message
+
+
+def test_mutation_sites_ignore_uncovered_lines_and_strings():
+    window = Hunk(
+        file="totals.py",
+        start=3,
+        end=5,
+        text='    a = 10 + 10 # + 50\n    note = "1 + 5"\n    b = 9\n',
+    )
+    sites = mutation_sites(window, {3, 4})
+    assert [(site.line, site.token, site.occurrence) for site in sites] == [
+        (3, "10", 1),
+        (3, "+", 1),
+        (3, "10", 2),
+    ]
+    plan = MutationPlan.model_validate(
+        {"edits": [{"site": 3, "replacement": "11"}], "rationale": "Raises the second amount"}
+    )
+    assert render_edit(window, resolve_plan(plan, sites))[3] == "    a = 10 + 11 # + 50\n"
+
+
+@pytest.mark.parametrize(
+    ("site", "replacement", "message"),
+    [
+        (9, "-", "unknown site"),
+        (1, "calculate()", "allowed choices"),
+        (1, "**", "allowed choices"),
+    ],
+)
+def test_mutation_plan_rejects_unlisted_sites_and_transformations(site, replacement, message):
+    window = Hunk(file="totals.py", start=1, end=1, text="total = first + second\n")
+    plan = MutationPlan.model_validate(
+        {"edits": [{"site": site, "replacement": replacement}], "rationale": "Fixture"},
+    )
+    with pytest.raises(ValueError, match=message):
+        resolve_plan(plan, mutation_sites(window, {1}))

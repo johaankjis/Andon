@@ -39,6 +39,10 @@ class Settings(BaseSettings):
         "https://api.fireworks.ai/inference/v1",
         alias="FIREWORKS_BASE_URL",
     )
+    fireworks_generation_reasoning_effort: Literal["none", "low"] | None = Field(
+        None,
+        alias="FIREWORKS_GENERATION_REASONING_EFFORT",
+    )
     fireworks_request_limit: int | None = Field(None, gt=0, alias="FIREWORKS_REQUEST_LIMIT")
     live_rework_request_limit: int | None = Field(
         None, ge=0, alias="ANDON_LIVE_REWORK_REQUEST_LIMIT"

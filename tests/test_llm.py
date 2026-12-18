@@ -159,3 +159,52 @@ async def test_request_limit_prevents_an_extra_http_attempt():
             await client.complete("auto", "test", ResponseBody)
         assert client.metrics.model_calls == 1
         assert client.metrics.inference_requests[0].started_ms == 0
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("message", "diagnostic"),
+    [
+        (None, "omitted the assistant message"),
+        ({"reasoning_content": "reasoning only"}, "no visible JSON"),
+        ({"content": ' ```json\n{"edits": []}\n```'}, "json_invalid"),
+        ({"content": '{"edits": [{"site": 1, "replacement": "<="}]}'}, "missing"),
+        (
+            {"content": '{"edits": [{"site": "1", "replacement": "<="}], "rationale": "Test"}'},
+            "int_type",
+        ),
+        (
+            {
+                "content": '{"edits": [{"site": 1, "replacement": "<=", "line": 37}], "rationale": "Test"}'
+            },
+            "extra_forbidden",
+        ),
+    ],
+)
+async def test_mutation_plan_response_rejection_remains_strict(message, diagnostic):
+    from andon.swarm.edits import MutationPlan
+
+    def route(request):
+        payload = json.loads(request.content)
+        assert payload["reasoning_effort"] == "none"
+        format_ = payload["response_format"]
+        assert format_["type"] == "json_schema"
+        assert format_["json_schema"]["schema"]["$defs"]["SiteEdit"]["required"] == [
+            "site",
+            "replacement",
+        ]
+        return httpx.Response(
+            200, json={"choices": [{"finish_reason": "stop", "message": message}]}
+        )
+
+    async with Fireworks(
+        Settings(fireworks_api_key="fixture"), transport=httpx.MockTransport(route)
+    ) as client:
+        with pytest.raises(InferenceError, match=diagnostic):
+            await client.complete(
+                "auto",
+                "fixture",
+                MutationPlan,
+                schema_output=True,
+                reasoning_effort="none",
+            )

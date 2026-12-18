@@ -104,3 +104,16 @@ An optional Fireworks request limit counts HTTP attempts across generation,
 judgment, and rework. An optional live rework limit uses local orders for
 the remaining survivors. Inference telemetry adds request start offsets.
 Existing rejection events tag live duplicates in the detail field.
+
+## D15, 2026-12-18. Use numbered mutation sites and a generation schema
+
+The live generator chooses one or two numbered sites and supplies replacement
+tokens. Local code resolves sites to their original line and token, checks
+coverage and edit scope, renders the patch, and validates the full AST as before.
+Comparison, arithmetic, boolean and bounded decimal choices come from the
+existing allowlist. Previous receipts retain their original format.
+
+Generation requests use Fireworks JSON Schema output and can optionally
+set a generation-only reasoning effort. Transport and Pydantic validation
+remain mandatory. Nexus Auto compatibility for the new schema is pending
+an authorized live verification.

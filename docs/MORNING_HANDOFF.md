@@ -1,5 +1,36 @@
 # Andon morning handoff
 
+## Final release handoff, 2026-12-18
+
+Final and independently reviewed application commit:
+`dc47d9533f3534a191835e1122d1eb701c14622c` on `andon/demo-ast`. Later commits change
+documentation only. The sections below are history, and their open findings on rework
+grounding and replay lineage are superseded by this one.
+
+| Check at `dc47d95` | Result |
+| --- | --- |
+| Backend, checkout, dashboard tests | 112, 22 and 23 passed |
+| Ruff, Prettier, TypeScript, production build | Passed |
+| Recordings through the dashboard reducer | 10 files, 357 events accepted |
+| Gate verdict rules, AST validation, executor isolation | Unchanged since `b498189` |
+
+| Review finding | State |
+| --- | --- |
+| Rework relied on the generator's rationale | Closed. Orders use the validated edit. |
+| Replay hid parents and rejection stages | Closed |
+| Explanation error could discard a survivor | Closed |
+| Model text could contradict the derived answer | Closed |
+| Unfinished child selectable, execution failure mislabelled | Closed |
+| Derived claim could be false | Open for one case: `Decimal` against a float with the optional `FloatOperation` trap enabled. Accepted as a limitation. |
+| Derived orders count toward the live rework request limit | Open, P3. It can only reduce requests. |
+
+Both reviews ran in separate worktrees with Codex `gpt-6.2-sol` and made no provider
+calls. No paid inference ran during release preparation. The new rework orders have
+not been exercised live. Rootless Docker remains untested on a real daemon.
+
+Measurements and remaining human steps are in [SUBMISSION.md](SUBMISSION.md), and the
+demo commands are in [DEMO.md](DEMO.md).
+
 ## Low-effort repeatability and three-generation validation
 
 Both authorized runs used Fireworks-only Nexus Auto, generation effort

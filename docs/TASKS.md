@@ -182,3 +182,12 @@ mock loop passed on the re-reviewed integration snapshot.
 
 2026-12-18. The bounded runs used 18 and 41 requests. The two-parent live
 child passed AST validation and the equivalence response truncated.
+
+## Release preparation
+
+- [x] Close the rework grounding and replay lineage findings.
+- [x] Verify the release and review the exact application commit.
+- [x] Prepare the README, demo script and submission kit.
+- [ ] Complete the human steps in `SUBMISSION.md`.
+
+2026-12-18. Frozen at `dc47d95` with two documented low-impact limitations.

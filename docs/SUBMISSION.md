@@ -77,6 +77,7 @@ Ready:
 - [x] README, architecture diagram and screenshots
 - [x] Demo script, replays and mock backup
 - [x] Receipts for every quoted number
+- [x] Independent review of the exact application commit, `dc47d95`
 - [x] Secret and private path scan of tracked files and Git history
 
 For you to do:

@@ -175,9 +175,10 @@ npm --prefix dashboard run build
 
 At application commit `dc47d95`, 112 backend, 22 checkout and 23 dashboard tests
 passed, along with linting, formatting, type checking and the production build.
-Tests never call a real model. An independent review of
-`2a1b75d` found five issues, all addressed in `dc47d95`. A review of that commit is
-in progress.
+Tests never call a real model. Two independent
+reviews, by a separate AI agent working offline, covered the release. The first found
+five issues. The second reviewed `dc47d95` itself, reran every check and confirmed
+four closed. It kept one rare case open and found one minor issue, both listed below.
 
 ## Security boundaries
 
@@ -202,6 +203,11 @@ in progress.
 - Duplicates are common: 18 of 30 attempts in the three-generation run.
 - When a model suggests the test, the suggestion can still be vague or wrong. The
   verified facts come first in the order.
+- Derived orders assume ordinary comparisons. With Python's optional `FloatOperation`
+  trap enabled, comparing a `Decimal` to a float raises an error that the order does
+  not mention.
+- An order Andon derives itself still counts toward `ANDON_LIVE_REWORK_REQUEST_LIMIT`,
+  so a limited run can make fewer rework requests than allowed, never more.
 - The recorded live runs predate the current rework orders, which have been tested
   with mocked models only.
 

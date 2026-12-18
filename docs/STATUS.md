@@ -314,3 +314,9 @@ replayed successfully. Independent review completed at evidence checkpoint
 offline tests and Ruff, and validated all 17 recorded distinct patches.
 The open findings cover patch-grounded rework and dashboard display of raw
 lineage and rejection details. Application files still match the review.
+
+## Release freeze
+
+Application frozen and independently reviewed at `dc47d95`. See the first section of
+`MORNING_HANDOFF.md`. Publishing, the license, the video and the Nexus screenshots
+await the repository owner.

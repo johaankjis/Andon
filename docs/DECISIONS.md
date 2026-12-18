@@ -97,3 +97,10 @@ Receipts and run-completion events include response schema, served model,
 finish reason, HTTP status, request latency, and available input, output,
 and reasoning-token counts. This metadata excludes prompts, response text,
 and credentials.
+
+## D14, 2026-12-18. Bound and observe live swarm validation
+
+An optional Fireworks request limit counts HTTP attempts across generation,
+judgment, and rework. An optional live rework limit uses local orders for
+the remaining survivors. Inference telemetry adds request start offsets.
+Existing rejection events tag live duplicates in the detail field.

@@ -285,6 +285,9 @@ async def inspect_live(
                     measure("validation", (perf_counter() - start) * 1000)
                 fingerprint = (file, hashlib.sha256(patched.encode()).digest())
                 if fingerprint in dedup:
+                    await emit(
+                        "mutant.rejected", {"id": ident, "reason": "invalid", "detail": "duplicate"}
+                    )
                     return None
                 dedup.add(fingerprint)
                 await emit("mutant.proposed", mutant.model_dump(mode="json"))
@@ -409,10 +412,13 @@ async def inspect_live(
             if failures * 2 > len(jobs):
                 break
 
-        async def order(mutant: Mutant) -> str:
+        async def order(index: int, mutant: Mutant) -> str:
             fallback = (
                 f"Add a regression test in {mutant.file} for this behavior: {mutant.rationale}"
             )
+            limit = settings.live_rework_request_limit
+            if limit is not None and index >= limit:
+                return fallback
             try:
                 result = await client.complete(
                     settings.fireworks_judge_model,
@@ -434,7 +440,7 @@ async def inspect_live(
         if incomplete:
             state.message = "Incomplete live inspection (" + "; ".join(incomplete) + ")."
         state.orders = await asyncio.gather(
-            *(order(item) for item in survivors_for_rework(state.mutants))
+            *(order(index, item) for index, item in enumerate(survivors_for_rework(state.mutants)))
         )
         for field in (
             "model_calls",

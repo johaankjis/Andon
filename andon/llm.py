@@ -5,7 +5,7 @@ from time import perf_counter
 from typing import TypeVar
 
 import httpx
-from pydantic import BaseModel
+from pydantic import BaseModel, ValidationError
 
 from andon.config import Settings
 from andon.models import InferenceRequest, Metrics
@@ -23,6 +23,7 @@ class Fireworks:
         self.transport = transport
         self.metrics = Metrics()
         self.latency_ms = 0.0
+        self._started_at: float | None = None
         self._inflight = 0
         self._usage_complete = True
         self._slots = asyncio.Semaphore(settings.max_inflight)
@@ -73,6 +74,9 @@ class Fireworks:
             async with asyncio.timeout(self.settings.gen_deadline_ms / 1000):
                 for attempt in range(self.settings.fireworks_max_retries + 1):
                     async with self._slots:
+                        limit = self.settings.fireworks_request_limit
+                        if limit is not None and self.metrics.model_calls >= limit:
+                            raise InferenceError("Fireworks request limit reached")
                         self._inflight += 1
                         self.metrics.max_concurrency = max(
                             self.metrics.max_concurrency,
@@ -80,7 +84,12 @@ class Fireworks:
                         )
                         started = perf_counter()
                         self.metrics.model_calls += 1
-                        request = InferenceRequest(response_schema=response.__name__)
+                        if self._started_at is None:
+                            self._started_at = started
+                        request = InferenceRequest(
+                            response_schema=response.__name__,
+                            started_ms=(started - self._started_at) * 1000,
+                        )
                         self.metrics.inference_requests.append(request)
                         try:
                             result = await self.client.post(
@@ -114,7 +123,17 @@ class Fireworks:
                     content = choice["message"]["content"]
                     if not isinstance(content, str) or not content.strip():
                         raise InferenceError("Fireworks returned no visible JSON content")
-                    return response.model_validate_json(content)
+                    try:
+                        return response.model_validate_json(content)
+                    except ValidationError as exc:
+                        error_type = exc.errors(
+                            include_url=False,
+                            include_context=False,
+                            include_input=False,
+                        )[0]["type"]
+                        raise InferenceError(
+                            f"Fireworks {response.__name__} response failed validation ({error_type})"
+                        ) from None
         except (
             httpx.HTTPError,
             TimeoutError,

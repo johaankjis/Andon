@@ -43,7 +43,9 @@ async def test_malformed_completion():
         Settings(fireworks_api_key="fixture"),
         transport=httpx.MockTransport(route),
     ) as client:
-        with pytest.raises(InferenceError):
+        with pytest.raises(
+            InferenceError, match=r"ResponseBody response failed validation \(json_invalid\)"
+        ):
             await client.complete("fixture-model", "test", ResponseBody)
 
 
@@ -140,3 +142,20 @@ async def test_nexus_auto_preserves_usage_when_reasoning_exhausts_output_budget(
         assert request.http_status == 200
         assert request.latency_ms > 0
         assert client.metrics.model_calls == 1
+
+
+@pytest.mark.asyncio
+async def test_request_limit_prevents_an_extra_http_attempt():
+    def route(_request):
+        return httpx.Response(
+            200,
+            json={"choices": [{"message": {"content": '{"key":"fixture"}'}}]},
+        )
+
+    settings = Settings(fireworks_api_key="fixture", fireworks_request_limit=1)
+    async with Fireworks(settings, transport=httpx.MockTransport(route)) as client:
+        await client.complete("auto", "test", ResponseBody)
+        with pytest.raises(InferenceError, match="request limit reached"):
+            await client.complete("auto", "test", ResponseBody)
+        assert client.metrics.model_calls == 1
+        assert client.metrics.inference_requests[0].started_ms == 0

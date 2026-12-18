@@ -94,6 +94,7 @@ class Event(BaseModel):
 
 class InferenceRequest(BaseModel):
     response_schema: str
+    started_ms: float = 0
     latency_ms: float = 0
     http_status: int | None = None
     served_model: str | None = None

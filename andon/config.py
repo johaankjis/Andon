@@ -39,6 +39,10 @@ class Settings(BaseSettings):
         "https://api.fireworks.ai/inference/v1",
         alias="FIREWORKS_BASE_URL",
     )
+    fireworks_request_limit: int | None = Field(None, gt=0, alias="FIREWORKS_REQUEST_LIMIT")
+    live_rework_request_limit: int | None = Field(
+        None, ge=0, alias="ANDON_LIVE_REWORK_REQUEST_LIMIT"
+    )
     fireworks_max_retries: int = Field(1, ge=0, le=3, alias="FIREWORKS_MAX_RETRIES")
     fireworks_nexus_only: bool = Field(False, alias="FIREWORKS_NEXUS_ONLY")
     fireworks_api_key: SecretStr | None = Field(None, alias="FIREWORKS_API_KEY")

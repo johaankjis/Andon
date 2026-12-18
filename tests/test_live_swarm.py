@@ -47,6 +47,7 @@ async def test_live_generation_and_crossover_from_mocked_fireworks(tmp_path, mon
         population=2,
         generations=2,
         breed_share=0.5,
+        live_rework_request_limit=1,
         fireworks_api_key="test",
         fireworks_swarm_model="fixture-sw",
         fireworks_judge_model="fixture-j",
@@ -125,7 +126,14 @@ async def test_live_generation_and_crossover_from_mocked_fireworks(tmp_path, mon
     assert any(len(mutant.parent_ids) == 2 for mutant in result.mutants)
     assert any("cents > 125" in patched and "cents + 15" in patched for patched in evaluated)
     assert any(kind == "scent.updated" for kind, _ in events)
-    assert any("Check the" in order for order in result.orders)
+    assert sum("plain-language" in call for call in calls) == 1
+    assert result.orders == [
+        "Check the different order threshold with a regression test.",
+        "Add a regression test in totals.py for this behavior: Adjusts an order amount",
+    ]
+    assert any(
+        kind == "mutant.rejected" and data.get("detail") == "duplicate" for kind, data in events
+    )
     assert any("Adjust order surcharge" in call for call in calls)
 
 

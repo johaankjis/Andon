@@ -1,0 +1,186 @@
+{
+  "run_id": "r_37cccb626e4648b7",
+  "verdict": "unverified",
+  "inference_mode": "live",
+  "metrics": {
+    "attacks": 10,
+    "valid": 1,
+    "killed": 1,
+    "survived": 0,
+    "rejected": 9,
+    "wall_ms": 3187.5002319866326,
+    "model_calls": 11,
+    "served_models": {
+      "deepseek-v4p1-flash-1214-ultrafast": 10,
+      "glm-5p3": 1
+    },
+    "inference_requests": [
+      {
+        "response_schema": "EditProposal",
+        "started_ms": 0.0,
+        "latency_ms": 1603.8099750003312,
+        "http_status": 200,
+        "served_model": "deepseek-v4p1-flash-1214-ultrafast",
+        "finish_reason": "stop",
+        "prompt_tokens": 354,
+        "completion_tokens": 408,
+        "reasoning_tokens": 347
+      },
+      {
+        "response_schema": "EditProposal",
+        "started_ms": 18.812354013789445,
+        "latency_ms": 1252.953354996862,
+        "http_status": 200,
+        "served_model": "deepseek-v4p1-flash-1214-ultrafast",
+        "finish_reason": "stop",
+        "prompt_tokens": 358,
+        "completion_tokens": 253,
+        "reasoning_tokens": 149
+      },
+      {
+        "response_schema": "EditProposal",
+        "started_ms": 19.26116200047545,
+        "latency_ms": 1858.8224929990247,
+        "http_status": 200,
+        "served_model": "deepseek-v4p1-flash-1214-ultrafast",
+        "finish_reason": "stop",
+        "prompt_tokens": 388,
+        "completion_tokens": 793,
+        "reasoning_tokens": 573
+      },
+      {
+        "response_schema": "EditProposal",
+        "started_ms": 19.612372998381034,
+        "latency_ms": 1284.889475995442,
+        "http_status": 200,
+        "served_model": "deepseek-v4p1-flash-1214-ultrafast",
+        "finish_reason": "stop",
+        "prompt_tokens": 353,
+        "completion_tokens": 257,
+        "reasoning_tokens": 157
+      },
+      {
+        "response_schema": "EditProposal",
+        "started_ms": 19.952336995629594,
+        "latency_ms": 1711.0650870017707,
+        "http_status": 200,
+        "served_model": "deepseek-v4p1-flash-1214-ultrafast",
+        "finish_reason": "stop",
+        "prompt_tokens": 373,
+        "completion_tokens": 664,
+        "reasoning_tokens": 558
+      },
+      {
+        "response_schema": "EditProposal",
+        "started_ms": 20.293665991630405,
+        "latency_ms": 1308.6175320204347,
+        "http_status": 200,
+        "served_model": "deepseek-v4p1-flash-1214-ultrafast",
+        "finish_reason": "stop",
+        "prompt_tokens": 386,
+        "completion_tokens": 564,
+        "reasoning_tokens": 438
+      },
+      {
+        "response_schema": "EditProposal",
+        "started_ms": 20.638752001104876,
+        "latency_ms": 1385.4149660037365,
+        "http_status": 200,
+        "served_model": "deepseek-v4p1-flash-1214-ultrafast",
+        "finish_reason": "stop",
+        "prompt_tokens": 384,
+        "completion_tokens": 486,
+        "reasoning_tokens": 351
+      },
+      {
+        "response_schema": "EditProposal",
+        "started_ms": 20.972550992155448,
+        "latency_ms": 1386.1464770161547,
+        "http_status": 200,
+        "served_model": "deepseek-v4p1-flash-1214-ultrafast",
+        "finish_reason": "stop",
+        "prompt_tokens": 353,
+        "completion_tokens": 398,
+        "reasoning_tokens": 302
+      },
+      {
+        "response_schema": "EditProposal",
+        "started_ms": 21.311866003088653,
+        "latency_ms": 1887.5151489919517,
+        "http_status": 200,
+        "served_model": "glm-5p3",
+        "finish_reason": "stop",
+        "prompt_tokens": 292,
+        "completion_tokens": 76,
+        "reasoning_tokens": 0
+      },
+      {
+        "response_schema": "EditProposal",
+        "started_ms": 21.651955001289025,
+        "latency_ms": 1888.4241489868145,
+        "http_status": 200,
+        "served_model": "deepseek-v4p1-flash-1214-ultrafast",
+        "finish_reason": "stop",
+        "prompt_tokens": 384,
+        "completion_tokens": 937,
+        "reasoning_tokens": 858
+      },
+      {
+        "response_schema": "Equivalence",
+        "started_ms": 1609.9599059962202,
+        "latency_ms": 794.796205998864,
+        "http_status": 200,
+        "served_model": "deepseek-v4p1-flash-1214-ultrafast",
+        "finish_reason": "stop",
+        "prompt_tokens": 174,
+        "completion_tokens": 181,
+        "reasoning_tokens": 112
+      }
+    ],
+    "prompt_tokens": 3799,
+    "completion_tokens": 5017,
+    "cost_usd": null,
+    "open_model_share": null,
+    "phase_ms": {
+      "validation": 4.069962014909834,
+      "sandbox_initialization": 2.0933369814883918,
+      "test_process_startup": 0.3806699824053794,
+      "pytest_execution": 247.2520660085138,
+      "model_requests": 16362.454865011387,
+      "diff": 11.367843020707369,
+      "event_emission": 21.034038887592033,
+      "coverage": 437.34336298075505,
+      "baseline_sandbox_initialization": 2.0374830055516213,
+      "baseline_test_process_startup": 0.3923299955204129,
+      "baseline_pytest_execution": 423.49531399668194,
+      "coverage_context_lookup": 8.040602988330647,
+      "generation_orchestration": 2737.3145350138657
+    },
+    "max_concurrency": 10
+  },
+  "orders": [],
+  "survivors": [],
+  "uncovered": [
+    "checkout/refunds.py:38"
+  ],
+  "unmutated": [
+    "checkout/refunds.py:33",
+    "checkout/refunds.py:34",
+    "checkout/refunds.py:35",
+    "checkout/refunds.py:36",
+    "checkout/refunds.py:37",
+    "checkout/refunds.py:38",
+    "checkout/refunds.py:39",
+    "checkout/refunds.py:40",
+    "checkout/refunds.py:41"
+  ],
+  "deleted": [],
+  "replacements": [
+    "checkout/refunds.py:32-32",
+    "tests/test_refunds.py:1-1",
+    "tests/test_refunds.py:4-4",
+    "tests/test_refunds.py:8-8"
+  ],
+  "message": "Incomplete live inspection (generation 1: 9 failed, 1 evaluated).",
+  "round": 0
+}

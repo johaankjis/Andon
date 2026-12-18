@@ -1,0 +1,97 @@
+{
+  "run_id": "r_4b9514fa96cc472b",
+  "verdict": "cord",
+  "inference_mode": "live",
+  "metrics": {
+    "attacks": 1,
+    "valid": 1,
+    "killed": 0,
+    "survived": 1,
+    "rejected": 0,
+    "wall_ms": 3717.3863539937884,
+    "model_calls": 3,
+    "served_models": {
+      "deepseek-v4p1-flash-1214-ultrafast": 3
+    },
+    "inference_requests": [
+      {
+        "response_schema": "EditProposal",
+        "latency_ms": 1125.8836229972076,
+        "http_status": 200,
+        "served_model": "deepseek-v4p1-flash-1214-ultrafast",
+        "finish_reason": "stop",
+        "prompt_tokens": 277,
+        "completion_tokens": 275,
+        "reasoning_tokens": 211
+      },
+      {
+        "response_schema": "Equivalence",
+        "latency_ms": 813.7177649769001,
+        "http_status": 200,
+        "served_model": "deepseek-v4p1-flash-1214-ultrafast",
+        "finish_reason": "stop",
+        "prompt_tokens": 122,
+        "completion_tokens": 123,
+        "reasoning_tokens": 76
+      },
+      {
+        "response_schema": "Rework",
+        "latency_ms": 1021.2036060111132,
+        "http_status": 200,
+        "served_model": "deepseek-v4p1-flash-1214-ultrafast",
+        "finish_reason": "stop",
+        "prompt_tokens": 140,
+        "completion_tokens": 292,
+        "reasoning_tokens": 122
+      }
+    ],
+    "prompt_tokens": 539,
+    "completion_tokens": 690,
+    "cost_usd": null,
+    "open_model_share": null,
+    "phase_ms": {
+      "validation": 4.099004989257082,
+      "sandbox_initialization": 6.586825998965651,
+      "test_process_startup": 0.3965680080000311,
+      "pytest_execution": 206.6107699938584,
+      "model_requests": 2960.804993985221,
+      "diff": 7.584654988022521,
+      "event_emission": 7.582876976812258,
+      "coverage": 436.478237999836,
+      "baseline_sandbox_initialization": 1.9995780021417886,
+      "baseline_test_process_startup": 0.3905140038114041,
+      "baseline_pytest_execution": 423.2408200041391,
+      "coverage_context_lookup": 8.387267997022718,
+      "generation_orchestration": 3268.1851839879528
+    },
+    "max_concurrency": 1
+  },
+  "orders": [
+    "Please add a regression test for the refund validation in checkout/refunds.py. Business scenario: a customer has an order with a remaining refundable balance, and they request a refund for exactly that full remaining amount, expressed in whole integer cents. Expected behavior: the refund is accepted, because refunding the entire remaining balance is a legitimate full refund and must not be treated as an over-refund. Also cover the true over-refund case: a request for one cent more than the remaining balance must still be rejected. The test should fail if the over-refund check ever rejects a refund that exactly equals the remaining balance, since that would block customers from receiving their full remaining refund. Use integer-cent amounts throughout so the boundary is exact, and keep the test focused on this boundary rather than on unrelated refund logic."
+  ],
+  "survivors": [
+    {
+      "id": "m_1_0",
+      "generation": 1,
+      "parent_ids": [],
+      "style": "time",
+      "file": "checkout/refunds.py",
+      "line_start": 37,
+      "line_end": 37,
+      "original": "    if amount_cents > remaining_cents:\n",
+      "replacement": "    if amount_cents >= remaining_cents:\n",
+      "rationale": "Changing the over-refund guard from > to >= makes an exact integer-cent refund equal to the remaining balance fail validation, so customers cannot refund the full remaining amount.",
+      "status": "survived",
+      "killed_by": [],
+      "latency_ms": 216.11351298633963
+    }
+  ],
+  "uncovered": [],
+  "unmutated": [],
+  "deleted": [],
+  "replacements": [
+    "checkout/refunds.py:37-37"
+  ],
+  "message": "",
+  "round": 1
+}

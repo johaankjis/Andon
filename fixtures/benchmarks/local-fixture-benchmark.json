@@ -1,0 +1,91 @@
+{
+  "runtime": "reviewed fixture subprocesses",
+  "inference_calls": 0,
+  "simulated_inference_ms": 0,
+  "distinct_fixture_cases": 13,
+  "worker_limit": 4,
+  "diff_ms": 9.53820100039593,
+  "cold_coverage_ms": 444.58805399881385,
+  "warm_coverage_ms": 6.592883999473997,
+  "cold_coverage_details_ms": {
+    "baseline_sandbox_initialization": 2.350228000068455,
+    "coverage_cache_lookup": 0.1785790009307675,
+    "baseline_test_process_startup": 0.4170770007476676,
+    "baseline_pytest_execution": 423.2491870006925,
+    "coverage_context_lookup": 5.27994399999443
+  },
+  "workloads": [
+    {
+      "population": 1,
+      "generations": 3,
+      "case_executions": 3,
+      "peak_concurrency": 1,
+      "wall_ms": 804.3787179994979,
+      "generation_ms": [
+        237.70552499991027,
+        289.39018700111774,
+        277.27798399973835
+      ],
+      "parallel_worker_phase_sums_ms": {
+        "sandbox_initialization": 7.498079001379665,
+        "test_process_startup": 1.219490999574191,
+        "pytest_execution": 789.4090579993644
+      },
+      "event_emit_sum_ms": 1.171096000689431
+    },
+    {
+      "population": 10,
+      "generations": 3,
+      "case_executions": 30,
+      "peak_concurrency": 4,
+      "wall_ms": 2508.840828999382,
+      "generation_ms": [
+        893.5771380001825,
+        823.6543699986214,
+        791.604580999774
+      ],
+      "parallel_worker_phase_sums_ms": {
+        "sandbox_initialization": 201.78182999734418,
+        "test_process_startup": 34.5584429869632,
+        "pytest_execution": 8560.750284008463
+      },
+      "event_emit_sum_ms": 22.135822002383065
+    },
+    {
+      "population": 20,
+      "generations": 3,
+      "case_executions": 60,
+      "peak_concurrency": 4,
+      "wall_ms": 4209.459003999655,
+      "generation_ms": [
+        1387.1292669991817,
+        1409.1608010003256,
+        1413.1654709999566
+      ],
+      "parallel_worker_phase_sums_ms": {
+        "sandbox_initialization": 289.04513699490053,
+        "test_process_startup": 42.53362400413607,
+        "pytest_execution": 16039.123724000092
+      },
+      "event_emit_sum_ms": 58.90500399800658
+    },
+    {
+      "population": 40,
+      "generations": 3,
+      "case_executions": 120,
+      "peak_concurrency": 4,
+      "wall_ms": 9583.783661999405,
+      "generation_ms": [
+        3064.959753999574,
+        3235.935606999192,
+        3282.8848480003217
+      ],
+      "parallel_worker_phase_sums_ms": {
+        "sandbox_initialization": 529.7996349836467,
+        "test_process_startup": 75.65012800296245,
+        "pytest_execution": 36549.148803003845
+      },
+      "event_emit_sum_ms": 126.08365500273067
+    }
+  ]
+}

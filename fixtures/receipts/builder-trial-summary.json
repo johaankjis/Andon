@@ -1,0 +1,21 @@
+{
+  "description": "Sanitized summary of the isolated Claude Code builder session. Session IDs and local paths are omitted.",
+  "claude_code_version": "2.1.352",
+  "requested_model": "auto",
+  "served_models": [
+    "deepseek-v4p1-flash-1214-ultrafast",
+    "deepseek-v4p1-flash-1214-ultrafast"
+  ],
+  "tool_calls": [
+    "cp rework/rework_refund_boundaries.py tests/test_refund_rework.py"
+  ],
+  "final_message": "Copied. An exact-balance refund request in integer cents must be accepted, while a request for one cent more must be rejected as an over-refund.",
+  "num_turns": 2,
+  "duration_ms": 1812,
+  "duration_api_ms": 1766,
+  "input_tokens": 1166,
+  "cache_read_input_tokens": 812,
+  "output_tokens": 111,
+  "prior_survivor_run": "r_4b9514fa96cc472b",
+  "reinspection_run": "r_d4bf323bbb934fad"
+}

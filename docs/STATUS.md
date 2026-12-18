@@ -181,3 +181,20 @@ execution host. Then verify the actual container controls with inert fixtures
 before configuring the first live smoke run. Stage 4 and higher workload
 sizes require explicit inference authorization. Live sandbox behavior and
 provider measurements remain pending.
+
+## Reviewed-demo live backend
+
+The VM approach was superseded by the reviewed-demo backend on
+`andon/demo-ast`. The original `andon/overnight` branch remains at
+`fe6e9b9d1d8bb223bbc96f22b7cf5ceeefd668f1`.
+
+Application commit `8bea297d68528fca46c05820bd188d588fbfe9a1` passed 83
+backend tests locally and in an independent isolated review. The review
+found no blocking code issue. The architecture and task documentation
+reflect its two follow-ups. The mocked Fireworks smoke generated a
+non-catalog refund comparison change, passed both edit validation checks,
+and was killed by the actual covering checkout test. The working checkout
+was preserved. The mock stop, rework and comparison run still completed.
+Actual Fireworks deployment and inference behavior remain pending authorization.
+
+<t3-thread://v2/214ef463-8ab8-4ced-aae2-db0dbf63011f/thread:delegated-task:command%3Amcp%3A31cf2352-4919-48f7-9ea4-b4897b257cc7%3Adelegate-task%3A4ae19686-1548-49ac-8e3a-45bd1f2bbaf9>

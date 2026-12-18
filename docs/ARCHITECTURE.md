@@ -137,9 +137,11 @@ The model selects exact existing tokens and supplies changed numeric values or
 operators within a bounded grammar. Andon renders the edit, validates the patched
 AST and scope, then deduplicates the patched source and asks the equivalence judge.
 Later waves use survivor scent, specialist weights, one-parent variation and
-two-parent crossover. Live execution requires the local rootless Docker backend.
-The gate probes it before inference and pins the locally resolved image ID for
-the run. Mutant snapshots must match the baseline snapshot digest.
+two-parent crossover. Live execution can use a local rootless Docker backend
+or the reviewed-demo backend. Docker readiness pins the image for the run. The
+reviewed-demo backend accepts only the built-in checkout digests and independently
+validates the rendered AST edits before it runs the pinned tests in a disposable
+copy. Mutant snapshots must match the baseline digest on either backend.
 
 The `run.started` payload carries `inference_mode` and optional `hunks` for
 the dashboard code view. A `run.finished` verdict can be `unverified` and

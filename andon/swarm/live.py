@@ -223,7 +223,7 @@ async def inspect_live(
     previous: list[Mutant] = []
     remaining_rechecks = _rechecks(recheck, regions)
     required = {mutation_signature(mutant) for mutant in remaining_rechecks}
-    dedup = set()
+    dedup: dict[tuple[str, bytes], str] = {}
     test_slots = asyncio.Semaphore(settings.max_test_workers)
     test_active = 0
     timings: dict[str, float] = {}
@@ -242,11 +242,13 @@ async def inspect_live(
             stage = "generation"
             validation_category = "invalid_candidate"
 
-            async def reject(category: str, *, reason: str = "invalid") -> None:
-                await emit(
-                    "mutant.rejected",
-                    {"id": ident, "reason": reason, "stage": stage, "detail": category},
-                )
+            async def reject(
+                category: str, *, reason: str = "invalid", duplicate_of: str | None = None
+            ) -> None:
+                data = {"id": ident, "reason": reason, "stage": stage, "detail": category}
+                if duplicate_of is not None:
+                    data["duplicate_of"] = duplicate_of
+                await emit("mutant.rejected", data)
 
             try:
                 if job.prior:
@@ -338,9 +340,9 @@ async def inspect_live(
                 stage = "deduplication"
                 fingerprint = (file, hashlib.sha256(patched.encode()).digest())
                 if fingerprint in dedup:
-                    await reject("duplicate")
+                    await reject("duplicate", duplicate_of=dedup[fingerprint])
                     return None
-                dedup.add(fingerprint)
+                dedup[fingerprint] = ident
                 await emit("mutant.proposed", mutant.model_dump(mode="json"))
                 if not job.prior:
                     stage = "equivalence"
@@ -435,6 +437,15 @@ async def inspect_live(
                     "population": len(jobs),
                     "population_limit": settings.population,
                     "target_lines": [f"{job.target[0]}:{job.target[1]}" for job in jobs],
+                    "jobs": [
+                        {
+                            "id": f"m_{number}_{index}",
+                            "target": f"{job.target[0]}:{job.target[1]}",
+                            "style": job.style,
+                            "parent_ids": [parent.id for parent in job.parents],
+                        }
+                        for index, job in enumerate(jobs)
+                    ],
                 },
             )
             passed: list[list[str]] = [[] for _ in jobs]

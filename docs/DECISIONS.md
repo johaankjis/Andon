@@ -143,3 +143,11 @@ includes a shape example. Chat Completions receives the existing Rework model
 as a JSON Schema, including the extra-field prohibition. Local validation and
 the deterministic fallback still apply. The low-effort live comparison was
 completed before this change to keep the rework request comparable.
+
+## D19, 2026-12-18. Verify live generation scheduling and duplicate lineage
+
+Live generation start events include scheduled mutation IDs, styles, targets
+and parent IDs. Duplicate rejection events link to the first mutation with
+the same patched-source fingerprint. These additive fields make
+cross-generation selection and deduplication verifiable from a replay.
+Generation, hashing, validation and verdict behavior are preserved.

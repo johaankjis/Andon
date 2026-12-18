@@ -161,9 +161,27 @@ async def test_live_generation_and_crossover_from_mocked_fireworks(
     assert rework[0].failure_category == ("schema" if invalid_rework else None)
     if invalid_rework:
         assert rework[0].validation_errors == [{"code": "extra_forbidden", "path": "<unknown>"}]
-    assert any(
-        kind == "mutant.rejected" and data.get("detail") == "duplicate" for kind, data in events
-    )
+    duplicates = [
+        data
+        for kind, data in events
+        if kind == "mutant.rejected" and data.get("detail") == "duplicate"
+    ]
+    assert len(duplicates) == 1
+    assert duplicates[0]["duplicate_of"] in {mutant.id for mutant in result.mutants}
+    scheduled = {
+        job["id"]: job for kind, data in events if kind == "gen.started" for job in data["jobs"]
+    }
+    for mutant in result.mutants:
+        assert scheduled[mutant.id]["parent_ids"] == mutant.parent_ids
+        assert scheduled[mutant.id]["style"] == mutant.style
+    generation_by_id = {
+        job["id"]: data["generation"]
+        for kind, data in events
+        if kind == "gen.started"
+        for job in data["jobs"]
+    }
+    assert generation_by_id[duplicates[0]["id"]] == 2
+    assert generation_by_id[duplicates[0]["duplicate_of"]] == 1
     assert any("Adjust order surcharge" in call for call in calls)
     assert [data["validation"] for kind, data in events if kind == "gen.finished"] == [
         {"schema": 2, "site": 2, "ast": 2}

@@ -1,5 +1,6 @@
 import asyncio
 import random
+import re
 from time import perf_counter
 from typing import TypeVar
 
@@ -60,11 +61,17 @@ class Fireworks:
             "messages": [{"role": "user", "content": prompt}],
             "response_format": {"type": "json_object"},
             "temperature": temperature,
-            "max_tokens": max_tokens,
+            # Fireworks counts reasoning and visible JSON against this single limit.
+            "max_tokens": max(max_tokens, 1024) if model == "auto" else max_tokens,
         }
+        headers = (
+            {"x-nexus-providers": "fireworks"}
+            if model == "auto" and self.settings.fireworks_nexus_only
+            else None
+        )
         try:
             async with asyncio.timeout(self.settings.gen_deadline_ms / 1000):
-                for attempt in range(2):
+                for attempt in range(self.settings.fireworks_max_retries + 1):
                     async with self._slots:
                         self._inflight += 1
                         self.metrics.max_concurrency = max(
@@ -74,17 +81,32 @@ class Fireworks:
                         started = perf_counter()
                         self.metrics.model_calls += 1
                         try:
-                            result = await self.client.post("chat/completions", json=payload)
+                            result = await self.client.post(
+                                "chat/completions", json=payload, headers=headers
+                            )
                         finally:
                             self._inflight -= 1
                             self.latency_ms += (perf_counter() - started) * 1000
-                    if attempt == 0 and (result.status_code == 429 or result.status_code >= 500):
+                    if attempt < self.settings.fireworks_max_retries and (
+                        result.status_code == 429 or result.status_code >= 500
+                    ):
                         await asyncio.sleep(0.2 + random.random() * 0.05)
                         continue
                     result.raise_for_status()
                     body = result.json()
+                    served = body.get("model")
+                    if isinstance(served, str) and re.fullmatch(r"[A-Za-z0-9._:/-]{1,160}", served):
+                        self.metrics.served_models[served] = (
+                            self.metrics.served_models.get(served, 0) + 1
+                        )
                     self._usage(body.get("usage"))
-                    return response.model_validate_json(body["choices"][0]["message"]["content"])
+                    choice = body["choices"][0]
+                    if choice.get("finish_reason") == "length":
+                        raise InferenceError("Fireworks exhausted the output token budget")
+                    content = choice["message"]["content"]
+                    if not isinstance(content, str) or not content.strip():
+                        raise InferenceError("Fireworks returned no visible JSON content")
+                    return response.model_validate_json(content)
         except (
             httpx.HTTPError,
             TimeoutError,
@@ -96,6 +118,10 @@ class Fireworks:
         ) as exc:
             self._usage_complete = False
             self.metrics.cost_usd = None
+            if isinstance(exc, httpx.HTTPStatusError):
+                raise InferenceError(
+                    f"Fireworks request returned HTTP {exc.response.status_code}"
+                ) from exc
             raise InferenceError("Fireworks request failed or produced invalid JSON") from exc
         raise InferenceError("Fireworks request failed")
 

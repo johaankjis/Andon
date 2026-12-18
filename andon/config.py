@@ -39,6 +39,8 @@ class Settings(BaseSettings):
         "https://api.fireworks.ai/inference/v1",
         alias="FIREWORKS_BASE_URL",
     )
+    fireworks_max_retries: int = Field(1, ge=0, le=3, alias="FIREWORKS_MAX_RETRIES")
+    fireworks_nexus_only: bool = Field(False, alias="FIREWORKS_NEXUS_ONLY")
     fireworks_api_key: SecretStr | None = Field(None, alias="FIREWORKS_API_KEY")
     fireworks_swarm_model: str = Field("", alias="FIREWORKS_SWARM_MODEL")
     fireworks_judge_model: str = Field("", alias="FIREWORKS_JUDGE_MODEL")

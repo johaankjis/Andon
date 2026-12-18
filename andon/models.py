@@ -100,6 +100,7 @@ class Metrics(BaseModel):
     rejected: int = 0
     wall_ms: float = 0
     model_calls: int = 0
+    served_models: dict[str, int] = Field(default_factory=dict)
     prompt_tokens: int | None = None
     completion_tokens: int | None = None
     cost_usd: float | None = None

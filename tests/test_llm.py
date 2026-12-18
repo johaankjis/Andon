@@ -1,3 +1,5 @@
+import json
+
 import httpx
 import pytest
 from pydantic import BaseModel
@@ -71,3 +73,60 @@ async def test_missing_usage_keeps_run_cost_unavailable():
         await client.complete("fixture-model", "test", ResponseBody)
         assert client.metrics.model_calls == 2
         assert client.metrics.cost_usd is None
+
+
+@pytest.mark.asyncio
+async def test_nexus_auto_limits_routing_and_records_the_served_model():
+    def route(request):
+        assert request.headers["x-nexus-providers"] == "fireworks"
+        return httpx.Response(
+            200,
+            json={
+                "model": "accounts/fireworks/models/fixture",
+                "choices": [{"message": {"content": '{"key":"fixture"}'}}],
+                "usage": {"prompt_tokens": 4, "completion_tokens": 3},
+            },
+        )
+
+    settings = Settings(fireworks_api_key="fixture", fireworks_nexus_only=True)
+    async with Fireworks(settings, transport=httpx.MockTransport(route)) as client:
+        await client.complete("auto", "test", ResponseBody)
+        assert client.metrics.served_models == {"accounts/fireworks/models/fixture": 1}
+        assert client.metrics.prompt_tokens == 4
+        assert client.metrics.completion_tokens == 3
+
+
+@pytest.mark.asyncio
+async def test_nexus_smoke_can_disable_automatic_retries():
+    def route(_request):
+        return httpx.Response(429, json={"error": {"message": "fixture"}})
+
+    settings = Settings(fireworks_api_key="fixture", fireworks_max_retries=0)
+    async with Fireworks(settings, transport=httpx.MockTransport(route)) as client:
+        with pytest.raises(InferenceError, match="HTTP 429"):
+            await client.complete("auto", "test", ResponseBody)
+        assert client.metrics.model_calls == 1
+
+
+@pytest.mark.asyncio
+async def test_nexus_auto_preserves_usage_when_reasoning_exhausts_output_budget():
+    def route(request):
+        payload = json.loads(request.content)
+        assert payload["max_tokens"] == 1024
+        assert payload["response_format"] == {"type": "json_object"}
+        return httpx.Response(
+            200,
+            json={
+                "model": "fixture-reasoning-model",
+                "choices": [{"finish_reason": "length", "message": {"content": None}}],
+                "usage": {"prompt_tokens": 12, "completion_tokens": 1024},
+            },
+        )
+
+    settings = Settings(fireworks_api_key="fixture", fireworks_max_retries=0)
+    async with Fireworks(settings, transport=httpx.MockTransport(route)) as client:
+        with pytest.raises(InferenceError, match="output token budget"):
+            await client.complete("auto", "test", ResponseBody, max_tokens=300)
+        assert client.metrics.served_models == {"fixture-reasoning-model": 1}
+        assert client.metrics.completion_tokens == 1024
+        assert client.metrics.model_calls == 1

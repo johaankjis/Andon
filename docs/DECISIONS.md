@@ -83,3 +83,10 @@ the patch from the scoped instructions and independently repeats AST validation
 before launching the selected tests. The existing mock catalog and optional
 rootless Docker backend remain available. AST validation is an edit policy.
 The local runner relies on trust in the pinned checkout and its tests.
+
+## D12, 2026-12-18. Capture the model served by Nexus Auto
+
+Receipts and final events include additive counts by served model when
+Fireworks provides the response model ID. Nexus Auto can be scoped to
+Fireworks using the provider header supported by the official Nexus CLI.
+The single-mutation verification disables transport retries.

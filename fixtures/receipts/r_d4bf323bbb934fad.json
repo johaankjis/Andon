@@ -1,0 +1,46 @@
+{
+  "run_id": "r_d4bf323bbb934fad",
+  "verdict": "pass",
+  "inference_mode": "live",
+  "metrics": {
+    "attacks": 1,
+    "valid": 1,
+    "killed": 1,
+    "survived": 0,
+    "rejected": 0,
+    "wall_ms": 724.220789008541,
+    "model_calls": 0,
+    "served_models": {},
+    "inference_requests": [],
+    "prompt_tokens": null,
+    "completion_tokens": null,
+    "cost_usd": null,
+    "open_model_share": null,
+    "phase_ms": {
+      "validation": 1.0113669850397855,
+      "sandbox_initialization": 2.105722000123933,
+      "test_process_startup": 0.3646019904408604,
+      "pytest_execution": 230.3798140201252,
+      "model_requests": 0.0,
+      "diff": 7.862614002078772,
+      "event_emission": 3.5293610126245767,
+      "coverage": 473.8508959999308,
+      "baseline_sandbox_initialization": 2.143415011232719,
+      "baseline_test_process_startup": 0.38358598249033093,
+      "baseline_pytest_execution": 465.69604400428943,
+      "coverage_context_lookup": 1.4918269880581647,
+      "generation_orchestration": 240.71839099633507
+    },
+    "max_concurrency": 1
+  },
+  "orders": [],
+  "survivors": [],
+  "uncovered": [],
+  "unmutated": [],
+  "deleted": [],
+  "replacements": [
+    "checkout/refunds.py:37-37"
+  ],
+  "message": "",
+  "round": 0
+}

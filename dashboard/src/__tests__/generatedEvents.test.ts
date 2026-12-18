@@ -73,3 +73,39 @@ it("keeps an incomplete recorded live swarm unverified and displays its measured
   );
   expect(run.receipt?.pathJson).toContain("r_37cccb626e4648b7.json");
 });
+
+it("shows the cord and measured outcomes from the numbered-site live swarm", () => {
+  const path = process.env.ANDON_SCHEMA_REPLAY_LOG;
+  const log = readFileSync(
+    path ??
+      new URL(
+        "../../../fixtures/events/live-nexus-schema-swarm10.jsonl",
+        import.meta.url,
+      ),
+    "utf8",
+  );
+  let state = createInitialDashboardState();
+  const events = log.trim().split("\n").map(parseSseEventPayload);
+  for (const event of events) {
+    if (!event) throw new Error("The live swarm event envelope is invalid");
+    state = dashboardReducer(state, { type: "EVENT_RECEIVED", event });
+  }
+
+  const run = state.runsById[events[0]!.run_id];
+  expect(selectLineStatus(run)).toBe("STOPPED");
+  expect(Boolean(run.recorded)).toBe(Boolean(path));
+  expect(run.inferenceMode).toBe("live");
+  expect(run.metrics).toMatchObject({
+    attacks: 10,
+    valid: 5,
+    killed: 2,
+    survived: 3,
+    rejected: 5,
+  });
+  expect(run.scentByLine["checkout/refunds.py:37"]).toBe(2.05);
+  expect(run.specialistWeights.boundary).toBeGreaterThan(
+    run.specialistWeights.logic,
+  );
+  expect(run.reworkOrders).toHaveLength(3);
+  expect(run.receipt?.pathJson).toContain("r_4adf598175ac4442.json");
+});

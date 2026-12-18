@@ -1,5 +1,68 @@
 # Andon morning handoff
 
+## Numbered-site live swarm validation
+
+Run `r_4adf598175ac4442` used application commit `d1266a2`, Fireworks-only
+Nexus Auto, provider-default reasoning effort, zero retries, and the reviewed
+checkout executor. It made 16 of the 21 authorized requests. Peak inference
+concurrency was 10. All requests received HTTP 200.
+
+| Validation stage or outcome | Count |
+| --- | ---: |
+| Passed JSON Schema validation | 7 / 10 |
+| Passed site resolution and allowlisted replacement checks | 7 / 10 |
+| Passed local patch and full AST validation | 7 / 10 |
+| Unique valid mutations | 5 |
+| Duplicate mutations | 2 |
+| Judged equivalent | 0 |
+| Killed by covering tests | 2 |
+| Survived covering tests | 3 |
+
+The 8-of-10 threshold was missed. The receipt verdict is CORD, with an
+incomplete-inspection message. Three confirmed survivors justified stopping the
+line. Scent rose to 2.05 on the refund limit and running-total lines. Boundary,
+state and arithmetic weights rose to 17.04% each and logic fell to 8.27%.
+
+| Generation rejection | Stage | Diagnosis |
+| --- | --- | --- |
+| `m_1_0` | Generation | Finish reason `length`. 1,024 of 1,024 completion tokens were reasoning. |
+| `m_1_4` | Generation | Finish reason `length`. 1,024 of 1,024 completion tokens were reasoning. |
+| `m_1_6` | Generation | Finish reason `length`. 980 of 1,024 completion tokens were reasoning. |
+| `m_1_2`, `m_1_8` | Deduplication | Identical patched-source fingerprints matched earlier valid candidates. |
+
+All seven completed generation responses passed every validation stage. The
+single rework call finished with `stop` and failed its strict response schema
+with three `extra_forbidden` errors. The receipt used the local rework fallback
+for all three survivors. Diagnostics retain safe paths and codes and omit raw
+rejected payloads.
+
+| Phase | Requests | Prompt tokens | Completion tokens | Reasoning tokens included in completion |
+| --- | ---: | ---: | ---: | ---: |
+| Generation | 10 | 7,064 | 5,112 | 4,701 |
+| Equivalence | 5 | 972 | 979 | 681 |
+| Rework | 1 | 137 | 671 | 427 |
+| **Total** | **16** | **8,173** | **6,762** | **5,809** |
+
+Generation requests took 1.397–10.308 s each, with a 1.540 s median and
+a 10.330 s concurrent request span. Total inspection wall time was 12.240 s.
+Nexus served `deepseek-v4p1-flash-1214-ultrafast` 14 times and `glm-5p3`
+twice. The 10.308 s generation request was a truncated `glm-5p3` response.
+No billing amount or cost estimate was available. Per-request timing, finish
+reasons and usage are in the [receipt](../fixtures/receipts/r_4adf598175ac4442.json).
+The [builder reinspection receipt](../fixtures/receipts/r_d4bf323bbb934fad.json)
+preserves the earlier successful test-only rework for submission.
+
+```bash
+uv run --locked andon replay fixtures/events/live-nexus-schema-swarm10.jsonl --speed 10
+```
+
+Verification passed for 98 Python tests and Ruff, 14 dashboard tests and
+Prettier, and CLI replay of the new log through the dashboard event reducer.
+
+The run used the authorized allowance once. Any further inference requires
+new authorization. The measured truncations account for all three validation
+failures in this run.
+
 ## Builder trial and generation reliability
 
 The isolated Claude Code worker used the authenticated Nexus helper with
@@ -106,8 +169,8 @@ uv run --locked python .andon/nexus-builder-uxemhikv/reinspect.py
 ```
 
 A disposable rehearsal passed and killed the earlier survivor with zero
-model calls. The staged weak checkout still returns cord in the offline recheck. Its
-real builder action awaits authorization.
+model calls. The staged weak checkout returned cord in the offline recheck before the
+successful live builder trial documented above.
 
 ## Nexus Auto live verification
 

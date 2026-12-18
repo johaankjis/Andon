@@ -276,3 +276,15 @@ the same generic diagnostic after HTTP 200 and `stop`. Response text and
 schema error codes were unavailable for individual classification. The
 offline fix uses a JSON Schema response with numbered, allowlisted sites
 and retains all local checks. The next validation needs authorization.
+
+## Numbered-site live checkpoint
+
+Live application commit `d1266a2` produced run `r_4adf598175ac4442`.
+One Fireworks-only Nexus Auto generation used 16 of the 21 authorized requests.
+Seven of ten passed schema, site and AST checks. Three generation outputs
+truncated at 1,024 completion tokens. Two valid patches were duplicates.
+Five unique mutants reached covering tests, yielding two killed and three
+survivors. The receipt records CORD and incomplete inspection after 12.240 s.
+The 80% threshold was missed and live testing stopped. The replay and receipt
+are in `fixtures/`, along with the earlier successful builder reinspection
+receipt. Existing recordings and the isolated builder workspace are preserved.

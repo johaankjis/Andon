@@ -151,3 +151,12 @@ mock loop passed on the re-reviewed integration snapshot.
 - [x] Add structural AST checks and an opt-in local live backend for the built-in checkout snapshots.
 - [x] Verify the Fireworks path with mocked responses and actual selected fixture tests.
 - [x] Independently review the integration and document the activation command.
+
+## Numbered-site live validation
+
+- [x] Record sanitized response, site and AST diagnostics and validate offline.
+- [x] Run one authorized ten-attempt Nexus Auto generation and record its evidence.
+- [x] Preserve the successful live builder trial and offline reinspection receipt.
+- [ ] Reach at least eight validated proposals in ten in an authorized run.
+
+2026-12-18. Seven passed and three truncated. Stopped at the authorized run.

@@ -158,7 +158,9 @@ A recorded rationale described `>=` as allowing an over-refund when it rejects a
 exact refund. Rework requests and the deterministic fallback now use the original
 code, validated replacement and covering tests, and omit the rationale. Andon
 derives the original result at equality for single-comparison `if` guards that
-change between strict and inclusive. Other edits get no derived claim.
+change between strict and inclusive, limited to the check being reached. Those
+orders skip the model, whose text could contradict the derived answer. Other edits
+get a model suggestion after the verified facts. Explanations never affect verdicts.
 
 ## D21, 2026-12-18. Submission claims follow recorded evidence
 

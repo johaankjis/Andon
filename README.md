@@ -58,8 +58,9 @@ approved positions changed.
 
 **Grounded rework orders.** Orders are built from the validated edit, the original
 code and the tests that missed it. The model's own explanation is not used,
-because a recorded run showed it can be wrong. If the model's order is unusable, a
-deterministic one is sent.
+because a recorded run showed it can be wrong. When a limit check changes, Andon
+works out the correct behavior from the code and skips the model. Otherwise a model
+suggests a test, which is added after the verified facts.
 
 ![Ancestry and rejection reasons from a three-generation live run](docs/images/ancestry.png)
 
@@ -172,9 +173,11 @@ npm --prefix dashboard test
 npm --prefix dashboard run build
 ```
 
-At application commit `2a1b75d`, 110 backend, 22 checkout and 21 dashboard tests
+At application commit `dc47d95`, 112 backend, 22 checkout and 23 dashboard tests
 passed, along with linting, formatting, type checking and the production build.
-Tests never call a real model. An independent review of this commit is in progress.
+Tests never call a real model. An independent review of
+`2a1b75d` found five issues, all addressed in `dc47d95`. A review of that commit is
+in progress.
 
 ## Security boundaries
 
@@ -197,8 +200,10 @@ Tests never call a real model. An independent review of this commit is in progre
 - All three live crossovers were cut off by the output limit before reaching the
   tests. Crossover is shown end to end only in mock runs.
 - Duplicates are common: 18 of 30 attempts in the three-generation run.
-- A model-written order can still be vague. For simple limit checks, Andon puts the
-  exact expected behavior first.
+- When a model suggests the test, the suggestion can still be vague or wrong. The
+  verified facts come first in the order.
+- The recorded live runs predate the current rework orders, which have been tested
+  with mocked models only.
 
 ## More
 

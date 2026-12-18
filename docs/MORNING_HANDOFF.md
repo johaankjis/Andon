@@ -51,7 +51,8 @@ and was grouped by the existing rework deduplication.
 | 3 | 10 | 7 | 1 | 2 | 2.408 s |
 
 - Refund lines 37 and 39 attracted 3/10 targets in generation 1. Survivors
-  raised scent on both lines from the 0.05 floor to 2.05, and generation 2
+  raised both lines to 2.05 after evaporation lowered their baseline to
+  0.05, and generation 2
   targeted them in 8/10 jobs, including five fresh selections. The
   generation 2 survivor at line 44 raised its scent to 1.025. This line
   received 4/10 targets in generation 3, up from 1/10 in generation 2.
@@ -72,12 +73,25 @@ and was grouped by the existing rework deduplication.
   and three from generation 2. The replay records each match with
   `duplicate_of`.
 
+Verification passed for 103 Python tests, Ruff, 14 dashboard tests,
+TypeScript, the dashboard build, and Prettier. Both replay logs were read back
+through the event store and checked against their receipts, including the
+13 cross-generation duplicate links and prior survivor parent references.
+
 The mock-tested crossovers still provide the reproducible backup for display.
 In the live evidence, label crossover as scheduled and AST-validated, and
 the test outcome as unavailable. The real single-parent escalation can be
 shown through its surviving test outcome. When explaining exact business
 behavior, use the patch and test verdict as evidence. One live rationale
 described the direction of the changed comparison incorrectly.
+
+### Independent review
+
+A fresh Codex reviewer using `gpt-6.2-sol` is reviewing clean integration
+checkpoint `b8f5c63a2147c87c83fba139bfd29af52fa5d42a` in an isolated T3
+worktree. Its application files match the multi-generation run checkpoint
+`b4981896e371d394dfcb2dfdcfd428bae2bb8913`. Review findings are pending.
+<t3-thread://v2/214ef463-8ab8-4ced-aae2-db0dbf63011f/thread:delegated-task:command%3Amcp%3A57df8c6b-1e43-4586-803f-705c15fc4e7a%3Adelegate-task%3Ac3798df5-d5fc-4520-8fce-3c28832f2f90>
 
 ### Submission tasks
 

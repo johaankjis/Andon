@@ -288,3 +288,13 @@ survivors. The receipt records CORD and incomplete inspection after 12.240 s.
 The 80% threshold was missed and live testing stopped. The replay and receipt
 are in `fixtures/`, along with the earlier successful builder reinspection
 receipt. Existing recordings and the isolated builder workspace are preserved.
+
+## Reduced reasoning effort checkpoint
+
+Application commit `a963d58` produced run `r_256dcd519c76447d` with
+generation `reasoning_effort=low`. Ten passed validation, eight were unique,
+four were killed and four survived. The completed CORD run used 19 of 21
+authorized requests and took 5.781 s. There were zero truncated responses.
+Rework schema alignment was implemented after the comparison and verified
+offline. The new receipt and replay are under `fixtures/`. The prior live
+receipts, builder evidence and review history are intact. Live work stopped.

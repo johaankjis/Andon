@@ -160,3 +160,12 @@ mock loop passed on the re-reviewed integration snapshot.
 - [ ] Reach at least eight validated proposals in ten in an authorized run.
 
 2026-12-18. Seven passed and three truncated. Stopped at the authorized run.
+
+## Generation reasoning efficiency
+
+- [x] Verify documented effort controls and record provider acceptance of the low generation setting.
+- [x] Reach at least eight of ten validated proposals in one authorized run.
+- [x] Preserve stricter judge tuning, strict rework validation and deterministic fallback.
+- [x] Preserve both live comparison runs and the earlier builder evidence.
+
+2026-12-18. Ten of ten passed at low effort, with eight unique mutations and zero truncations.

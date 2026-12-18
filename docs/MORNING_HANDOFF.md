@@ -1,5 +1,65 @@
 # Andon morning handoff
 
+## Low-effort Nexus Auto comparison
+
+Run `r_256dcd519c76447d` used application commit `a963d58` and changed only
+the generation request's effort from omitted to `low`. Task, seed, numbered
+sites, JSON Schema, 1,024-token completion budget, one generation of ten,
+reviewed checkout executor, provider routing and retry settings matched the
+baseline. Judge and rework effort remained at provider defaults. It used 19
+of 21 authorized calls, including eight equivalence calls and one rework call.
+
+| Metric | Provider default | Generation effort low |
+| --- | ---: | ---: |
+| Passed generation schema, site and AST validation | 7/10 | 10/10 |
+| Unique valid mutants reaching tests | 5 | 8 |
+| Duplicates per generation attempt | 2/10 | 2/10 |
+| Judged equivalent | 0 | 0 |
+| Killed / survived | 2 / 3 | 4 / 4 |
+| Generation reasoning tokens, mean per request | 470.1 | 316.2 |
+| Generation reasoning tokens, median per request | 276.5 | 345.5 |
+| Generation completion budget exhausted | 3/10 | 0/10 |
+| Generation request latency, median / max | 1.540 s / 10.308 s | 1.764 s / 2.963 s |
+| All inference latency, median / max per request | 1.459 s / 10.308 s | 1.627 s / 2.963 s |
+| Total inspection wall time | 12.240 s | 5.781 s |
+| Verdict | CORD, incomplete generation | CORD, completed generation |
+
+Low-effort usage was 8,891 prompt tokens and 5,333 completion tokens,
+including 4,115 reasoning tokens. Generation used 7,337 prompt and 3,711
+completion tokens, including 3,162 reasoning tokens. All 19 responses returned
+HTTP 200 and finished with `stop`. Fireworks returned no billing amount.
+
+All ten low-effort generation responses were served by
+`deepseek-v4p1-flash-1214-ultrafast`. The baseline generation route served
+nine from that model and one from `glm-5p3`. The ten low-effort calls establish
+Nexus Auto acceptance of `low` on the observed generation route. They do
+not verify forwarding or application on GLM 5.3. Fireworks documents DeepSeek
+V4.1's default as `high` and its lower tier as `low`. The API references
+describe several GLM variants and provide no separate reasoning map for GLM
+5.3. Nexus also uses effort as a routing signal. This single comparison has a
+different route mix, so it does not isolate the cause of the latency change.
+[Fireworks Chat Completions reference](https://docs.fireworks.ai/api-reference/post-chatcompletions)
+· [Nexus Auto effort documentation](https://docs.fireworks.ai/nexus/auto#cost-and-effort)
+
+The previous rework failure was three unexpected fields in a response to the
+JSON object prompt. This comparison used the same prompt and received one
+valid model-written order. After the experiment, the prompt was aligned with
+the strict single-field JSON Schema. Mock tests cover the exact request shape,
+invalid extra fields, local fallback, truncation even with parseable content,
+and explicit provider rejection of the effort field without resubmission.
+The new rework schema has no live result yet. The full Python suite passed
+103 tests, Ruff passed, and the CLI replay verified all 31 events.
+
+```bash
+uv run --locked andon replay fixtures/events/live-nexus-low-swarm10.jsonl --speed 10
+```
+
+The 80% target was met. A separately authorized replication at the same size
+is justified to measure repeatability and identify routing effects before
+considering a larger population. The one authorized run is complete.
+[Live receipt](../fixtures/receipts/r_256dcd519c76447d.json)
+· [Live replay](../fixtures/events/live-nexus-low-swarm10.jsonl)
+
 ## Numbered-site live swarm validation
 
 Run `r_4adf598175ac4442` used application commit `d1266a2`, Fireworks-only

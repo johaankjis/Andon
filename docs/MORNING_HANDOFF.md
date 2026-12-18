@@ -1,5 +1,61 @@
 # Andon morning handoff
 
+## Builder trial and generation reliability
+
+The isolated Claude Code worker used the authenticated Nexus helper with
+Fireworks-only routing. Its permitted tool action copied the reviewed
+boundary overlay into `tests/test_refund_rework.py`. The session used two
+turns and finished in 1.812 seconds, including 1.766 seconds of API time.
+Both assistant responses reported `deepseek-v4p1-flash-1214-ultrafast`.
+Claude Code reported 1,166 input tokens, 812 cache-read tokens, and 111 output
+tokens. Its dollar estimate has unknown cost basis. Actual billing was
+unavailable. The agent made no tracked file changes and created only the
+approved test file.
+
+Reinspection `r_d4bf323bbb934fad` reused the earlier live refund survivor.
+The exact-remaining and sequential-refund regressions killed it. The result
+was PASS in 724 ms, with zero inference calls. The prepared disposable
+checkout still has the expected original refund diff against its synthetic
+baseline. A byte comparison confirmed that its production file matches
+the authoritative checkout.
+
+### Diagnosis of the ten-attempt run
+
+The historical log associates nine invalid generation outcomes with one
+generic response error. All generation requests got HTTP 200 and finish
+reason `stop`. The artifacts preserve token counts, served models and
+the generic rejection details. They contain neither the raw responses nor
+Pydantic failure types. The nine individual failures therefore cannot
+be assigned exact parser or schema categories. Across the ten generation
+responses, 3,733 of 4,836 completion tokens were recorded as reasoning
+tokens. The logs do not support a truncation diagnosis for this run.
+
+### Offline changes and next live check
+
+Generation now uses JSON Schema and a shorter instruction object. It
+advertises numbered sites and their allowed replacements, then resolves
+them locally before the existing syntax, AST and snapshot checks. Tests
+cover missing fields, unexpected fields, wrong types, non-JSON text,
+missing content and unlisted edits. These cases exercise possible failure
+modes. The historical logs cannot establish which ones occurred.
+
+Fireworks documents [JSON Schema mode](https://docs.fireworks.ai/structured-responses/structured-response-formatting)
+on Chat Completions and [Nexus Auto on Chat Completions](https://docs.fireworks.ai/nexus/apis-and-sdks).
+It documents [reasoning effort controls](https://docs.fireworks.ai/api-reference/post-chatcompletions)
+and notes that thinking-only models can reject disabled reasoning. The
+generation-only `FIREWORKS_GENERATION_REASONING_EFFORT` option accepts
+`none` and `low`. It is unset by default. The new JSON Schema request and
+optional effort setting have been exercised with mocked responses.
+
+For a separately authorized validation, use one generation of 10 attempts,
+Fireworks-only Nexus Auto, the reviewed-demo backend, no retries, and a cap of
+21 inference requests with at most one rework request. Leave reasoning effort
+unset on the first schema validation so the request isolates that change.
+Require at least eight of ten proposals to pass schema, site and AST checks
+before any scaling. Report duplicate counts independently from valid
+proposals. A later controlled run can assess lower reasoning effort once
+the schema behavior is established.
+
 ## Controlled ten-attempt swarm and builder trial
 
 Run `r_37cccb626e4648b7` started ten generation requests within 22 ms.

@@ -261,3 +261,18 @@ helper, and separate reviewed checkout are ready for the builder trial.
 An offline rehearsal applied the reviewed test overlay and killed the
 earlier live survivor in a passing reinspection with zero inference calls.
 Claude Code did not run a builder session.
+
+## Builder trial and structured generation follow-up
+
+The isolated Claude Code builder used Nexus Auto with Fireworks-only routing.
+It completed two turns in 1.812 seconds using
+`deepseek-v4p1-flash-1214-ultrafast`, 1,166 input tokens, 812 cache-read
+tokens and 111 output tokens. It applied the reviewed overlay and changed
+no production code. Reinspection `r_d4bf323bbb934fad` passed in 724 ms,
+killing the earlier live refund survivor with zero model calls.
+
+The nine historical generation rejects from `r_37cccb626e4648b7` share
+the same generic diagnostic after HTTP 200 and `stop`. Response text and
+schema error codes were unavailable for individual classification. The
+offline fix uses a JSON Schema response with numbered, allowlisted sites
+and retains all local checks. The next validation needs authorization.

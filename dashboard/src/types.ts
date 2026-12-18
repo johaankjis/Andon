@@ -67,6 +67,18 @@ export interface Mutant {
   latency_ms: number;
   test_ms?: number;
   reject_reason?: string;
+  reject_stage?: string;
+  reject_detail?: string;
+  duplicate_of?: string;
+}
+
+/** A generation slot, recorded before its mutation exists. */
+export interface ScheduledJob {
+  id: string;
+  generation: number;
+  target: string;
+  style: string;
+  parent_ids: string[];
 }
 
 export interface EventEnvelope<TData = Record<string, unknown>> {
@@ -141,6 +153,7 @@ export interface RunState {
   generations: Record<number, GenerationSummary>;
   mutantsById: Record<string, Mutant>;
   mutantOrder: string[];
+  scheduledJobs: Record<string, ScheduledJob>;
   scentByLine: Record<string, number>;
   maxScent: number;
   specialistWeights: Record<string, number>;

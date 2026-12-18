@@ -14,6 +14,7 @@ import {
   MutantStatus,
   RunSource,
   RunState,
+  ScheduledJob,
   TicketStage,
   Verdict,
 } from "../types";
@@ -82,6 +83,7 @@ export function createEmptyRunState(
     generations: {},
     mutantsById: {},
     mutantOrder: [],
+    scheduledJobs: {},
     scentByLine: {},
     maxScent: 0.1,
     specialistWeights: { ...DEFAULT_SPECIALIST_WEIGHTS },
@@ -425,6 +427,51 @@ function parseMutantPayload(raw: unknown, existing?: Mutant): Mutant | null {
     latency_ms: asNumber(obj.latency_ms, existing?.latency_ms ?? 0),
     test_ms: existing?.test_ms,
     reject_reason: existing?.reject_reason,
+    reject_stage: existing?.reject_stage,
+    reject_detail: existing?.reject_detail,
+    duplicate_of: existing?.duplicate_of,
+  };
+}
+
+/** Recordings made before lineage capture have no jobs and yield an empty map. */
+function parseScheduledJobs(
+  raw: unknown,
+  generation: number,
+): Record<string, ScheduledJob> {
+  const jobs: Record<string, ScheduledJob> = {};
+  if (!Array.isArray(raw)) return jobs;
+  for (const entry of raw) {
+    const obj = asRecord(entry);
+    const id = asString(obj.id);
+    if (!id) continue;
+    jobs[id] = {
+      id,
+      generation,
+      target: asString(obj.target),
+      style: asString(obj.style, "boundary"),
+      parent_ids: asStringArray(obj.parent_ids),
+    };
+  }
+  return jobs;
+}
+
+/** Represent an attempt that ended before it produced a patch. */
+function placeholderMutant(run: RunState, id: string): Mutant {
+  const job = run.scheduledJobs[id];
+  return {
+    id,
+    generation: job?.generation ?? Math.max(1, run.currentGeneration),
+    parent_ids: job?.parent_ids ?? [],
+    style: job?.style ?? "boundary",
+    file: "",
+    line_start: 1,
+    line_end: 1,
+    original: "",
+    replacement: "",
+    rationale: "",
+    status: "proposed",
+    killed_by: [],
+    latency_ms: 0,
   };
 }
 
@@ -628,6 +675,10 @@ function applySingleEvent(
             targetLines,
           },
         },
+        scheduledJobs: {
+          ...nextRun.scheduledJobs,
+          ...parseScheduledJobs(data.jobs, gen),
+        },
       };
       break;
     }
@@ -674,24 +725,14 @@ function applySingleEvent(
               ? "error"
               : "invalid";
         const existing = nextRun.mutantsById[id];
-        const updated: Mutant = existing
-          ? { ...existing, status: mappedStatus, reject_reason: reason }
-          : {
-              id,
-              generation: Math.max(1, nextRun.currentGeneration),
-              parent_ids: [],
-              style: "boundary",
-              file: "",
-              line_start: 1,
-              line_end: 1,
-              original: "",
-              replacement: "",
-              rationale: "",
-              status: mappedStatus,
-              killed_by: [],
-              latency_ms: 0,
-              reject_reason: reason,
-            };
+        const updated: Mutant = {
+          ...(existing ?? placeholderMutant(nextRun, id)),
+          status: mappedStatus,
+          reject_reason: reason,
+          reject_stage: asString(data.stage) || undefined,
+          reject_detail: asString(data.detail) || undefined,
+          duplicate_of: asString(data.duplicate_of) || undefined,
+        };
         nextRun = {
           ...nextRun,
           mutantsById: { ...nextRun.mutantsById, [id]: updated },
@@ -709,29 +750,13 @@ function applySingleEvent(
         const existing = nextRun.mutantsById[id];
         const killedBy = asStringArray(data.killed_by);
         const testMs = asNullableNumber(data.test_ms) ?? undefined;
-        const updated: Mutant = existing
-          ? {
-              ...existing,
-              status: "killed",
-              killed_by: killedBy.length > 0 ? killedBy : existing.killed_by,
-              test_ms: testMs ?? existing.test_ms,
-            }
-          : {
-              id,
-              generation: Math.max(1, nextRun.currentGeneration),
-              parent_ids: [],
-              style: "boundary",
-              file: "",
-              line_start: 1,
-              line_end: 1,
-              original: "",
-              replacement: "",
-              rationale: "",
-              status: "killed",
-              killed_by: killedBy,
-              latency_ms: 0,
-              test_ms: testMs,
-            };
+        const base = existing ?? placeholderMutant(nextRun, id);
+        const updated: Mutant = {
+          ...base,
+          status: "killed",
+          killed_by: killedBy.length > 0 ? killedBy : base.killed_by,
+          test_ms: testMs ?? base.test_ms,
+        };
         nextRun = {
           ...nextRun,
           mutantsById: { ...nextRun.mutantsById, [id]: updated },
@@ -748,28 +773,12 @@ function applySingleEvent(
       if (id) {
         const existing = nextRun.mutantsById[id];
         const testMs = asNullableNumber(data.test_ms) ?? undefined;
-        const updated: Mutant = existing
-          ? {
-              ...existing,
-              status: "survived",
-              test_ms: testMs ?? existing.test_ms,
-            }
-          : {
-              id,
-              generation: Math.max(1, nextRun.currentGeneration),
-              parent_ids: [],
-              style: "boundary",
-              file: "",
-              line_start: 1,
-              line_end: 1,
-              original: "",
-              replacement: "",
-              rationale: "",
-              status: "survived",
-              killed_by: [],
-              latency_ms: 0,
-              test_ms: testMs,
-            };
+        const base = existing ?? placeholderMutant(nextRun, id);
+        const updated: Mutant = {
+          ...base,
+          status: "survived",
+          test_ms: testMs ?? base.test_ms,
+        };
         const survivorIds = nextRun.survivorIds.includes(id)
           ? nextRun.survivorIds
           : [...nextRun.survivorIds, id];
@@ -1325,6 +1334,75 @@ export function selectLineStatus(run: RunState | null): LineStatus {
   if (run.cordPulled || run.verdict === "cord") return "STOPPED";
   if (run.verdict === "pass" || run.stage === "shipped") return "SHIPPED";
   return "RUNNING";
+}
+
+export type RejectionKind = "duplicate" | "equivalent" | "truncated" | "failed";
+
+const STAGE_LABELS: Record<string, string> = {
+  generation: "generation",
+  site: "site selection",
+  ast: "AST validation",
+  deduplication: "deduplication",
+  equivalence: "equivalence check",
+  execution: "test execution",
+};
+
+/** Explain why an attempt never reached a test verdict. Null when it was not rejected. */
+export function describeRejection(
+  mutant: Mutant,
+): { kind: RejectionKind; label: string } | null {
+  if (!["invalid", "equivalent", "error"].includes(mutant.status)) return null;
+  const { reject_stage: stage, reject_detail: detail } = mutant;
+  if (detail === "duplicate") {
+    return {
+      kind: "duplicate",
+      label: mutant.duplicate_of
+        ? `Duplicate of ${mutant.duplicate_of}`
+        : "Duplicate of an earlier patch",
+    };
+  }
+  if (mutant.status === "equivalent") {
+    return { kind: "equivalent", label: "Judged equivalent" };
+  }
+  const where = stage ? ` during ${STAGE_LABELS[stage] ?? stage}` : "";
+  if (detail === "truncated") {
+    return { kind: "truncated", label: `Model output truncated${where}` };
+  }
+  const why = detail ? `: ${detail.replace(/_/g, " ")}` : "";
+  return { kind: "failed", label: `Rejected${where}${why}` };
+}
+
+export function selectRejectionCounts(
+  run: RunState | null,
+): Record<RejectionKind, number> {
+  const counts = { duplicate: 0, equivalent: 0, truncated: 0, failed: 0 };
+  for (const id of run?.mutantOrder ?? []) {
+    const mutant = run?.mutantsById[id];
+    const rejection = mutant && describeRejection(mutant);
+    if (rejection) counts[rejection.kind] += 1;
+  }
+  return counts;
+}
+
+export interface LineageLink {
+  id: string;
+  parentIds: string[];
+  mutant: Mutant | null;
+}
+
+/** Attempts bred from survivors, including those that failed before proposing a patch. */
+export function selectLineage(run: RunState | null): LineageLink[] {
+  if (!run) return [];
+  const ids = new Set([...Object.keys(run.scheduledJobs), ...run.mutantOrder]);
+  return Array.from(ids)
+    .map((id) => {
+      const mutant = run.mutantsById[id] ?? null;
+      const parentIds = mutant?.parent_ids.length
+        ? mutant.parent_ids
+        : (run.scheduledJobs[id]?.parent_ids ?? []);
+      return { id, parentIds, mutant };
+    })
+    .filter((link) => link.parentIds.length > 0);
 }
 
 export function selectMutantCounts(run: RunState | null): {

@@ -1,6 +1,11 @@
 import React, { useMemo, useState } from "react";
 import { ATTACK_STYLES, Mutant, RunState } from "../types";
-import { selectMutantCounts } from "../state/reducer";
+import {
+  describeRejection,
+  selectLineage,
+  selectMutantCounts,
+  selectRejectionCounts,
+} from "../state/reducer";
 
 export interface SwarmPanelProps {
   run: RunState | null;
@@ -22,13 +27,37 @@ function dotClasses(mutant: Mutant, isSelected: boolean): string {
     case "equivalent":
     case "error":
     default:
+      if (describeRejection(mutant)?.kind === "duplicate") {
+        return `${bredOutline} bg-transparent border-2 border-dashed border-sky-500 ${ring}`;
+      }
+      if (describeRejection(mutant)?.kind === "truncated") {
+        return `${bredOutline} bg-transparent border-2 border-rose-500 ${ring}`;
+      }
       return `${bredOutline} bg-slate-800 border border-slate-600 opacity-50 ${ring}`;
   }
+}
+
+function outcomeLabel(mutant: Mutant | null): string {
+  if (!mutant) return "Scheduled";
+  const rejection = describeRejection(mutant);
+  if (rejection) return rejection.label;
+  if (mutant.status === "survived") return "Survived the tests";
+  if (mutant.status === "killed") return "Caught by the tests";
+  return "Awaiting verdict";
+}
+
+function outcomeColor(mutant: Mutant | null): string {
+  if (mutant?.status === "survived") return "text-amber-300";
+  if (mutant?.status === "killed") return "text-emerald-300";
+  return "text-slate-300";
 }
 
 export const SwarmPanel: React.FC<SwarmPanelProps> = ({ run }) => {
   const [selectedMutantId, setSelectedMutantId] = useState<string | null>(null);
   const counts = useMemo(() => selectMutantCounts(run), [run]);
+
+  const rejections = useMemo(() => selectRejectionCounts(run), [run]);
+  const lineage = useMemo(() => selectLineage(run), [run]);
 
   const orderedMutants = useMemo(() => {
     if (!run) return [];
@@ -50,6 +79,10 @@ export const SwarmPanel: React.FC<SwarmPanelProps> = ({ run }) => {
     }
     return orderedMutants[orderedMutants.length - 1];
   }, [run, orderedMutants, selectedMutantId]);
+
+  const inspectedRejection = inspectedMutant
+    ? describeRejection(inspectedMutant)
+    : null;
 
   const specialistEntries = useMemo(() => {
     const weights = run?.specialistWeights ?? {};
@@ -183,7 +216,7 @@ export const SwarmPanel: React.FC<SwarmPanelProps> = ({ run }) => {
                     data-testid={`mutant-dot-${m.id}`}
                     data-mutant-status={m.status}
                     onClick={() => setSelectedMutantId(m.id)}
-                    title={`${m.id} (G${m.generation} ${m.style}) — ${m.status}`}
+                    title={`${m.id} (G${m.generation} ${m.style}): ${outcomeLabel(m)}`}
                     aria-label={`Mutant ${m.id} status ${m.status}`}
                     className={`w-5 h-5 transition-transform duration-150 focus:outline-none ${dotClasses(
                       m,
@@ -195,6 +228,82 @@ export const SwarmPanel: React.FC<SwarmPanelProps> = ({ run }) => {
             </div>
           )}
         </div>
+
+        {counts.rejected > 0 && (
+          <div
+            data-testid="rejection-breakdown"
+            className="flex flex-wrap gap-x-4 gap-y-1 font-mono text-sm text-slate-300"
+          >
+            <span className="text-slate-400">Never reached a verdict:</span>
+            {rejections.duplicate > 0 && (
+              <span className="text-sky-300">
+                {rejections.duplicate} duplicate
+              </span>
+            )}
+            {rejections.truncated > 0 && (
+              <span className="text-rose-300">
+                {rejections.truncated} truncated
+              </span>
+            )}
+            {rejections.equivalent > 0 && (
+              <span>{rejections.equivalent} equivalent</span>
+            )}
+            {rejections.failed > 0 && (
+              <span>{rejections.failed} failed validation</span>
+            )}
+          </div>
+        )}
+
+        {lineage.length > 0 && (
+          <div
+            data-testid="lineage"
+            className="rounded border border-floor-border bg-floor-bg/60 p-3 text-sm"
+          >
+            <h3 className="font-mono font-bold text-slate-200">ANCESTRY</h3>
+            <p className="text-slate-300 mb-2">
+              Mutations that survive become parents. The next generation varies
+              one survivor or combines two.
+            </p>
+            <ul className="space-y-1.5 font-mono max-h-48 overflow-y-auto">
+              {lineage.map(({ id, parentIds, mutant }) => (
+                <li
+                  key={id}
+                  data-testid={`lineage-${id}`}
+                  className="flex flex-wrap items-center gap-x-2 gap-y-1"
+                >
+                  {parentIds.map((parentId, index) => (
+                    <React.Fragment key={parentId}>
+                      {index > 0 && <span className="text-slate-400">+</span>}
+                      <button
+                        type="button"
+                        onClick={() => setSelectedMutantId(parentId)}
+                        className="text-amber-300 underline underline-offset-2"
+                      >
+                        {parentId}
+                      </button>
+                    </React.Fragment>
+                  ))}
+                  <span aria-label="produced" className="text-slate-400">
+                    →
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedMutantId(id)}
+                    className="text-white underline underline-offset-2"
+                  >
+                    {id}
+                  </button>
+                  <span className="text-slate-400">
+                    {parentIds.length > 1 ? "crossover" : "variation"}
+                  </span>
+                  <span className={outcomeColor(mutant)}>
+                    {outcomeLabel(mutant)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
 
         {/* Selected / Latest Survivor Spotlight */}
         {inspectedMutant && (
@@ -223,12 +332,15 @@ export const SwarmPanel: React.FC<SwarmPanelProps> = ({ run }) => {
                       : "bg-slate-800 text-slate-300"
                 }`}
               >
-                {inspectedMutant.status.toUpperCase()}
-                {inspectedMutant.reject_reason
-                  ? ` (${inspectedMutant.reject_reason})`
-                  : ""}
+                {inspectedRejection
+                  ? inspectedRejection.kind.toUpperCase()
+                  : inspectedMutant.status.toUpperCase()}
               </span>
             </div>
+
+            {inspectedRejection && (
+              <div className="text-slate-200">{inspectedRejection.label}</div>
+            )}
 
             {inspectedMutant.file && (
               <div className="text-slate-300">

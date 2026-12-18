@@ -298,3 +298,16 @@ authorized requests and took 5.781 s. There were zero truncated responses.
 Rework schema alignment was implemented after the comparison and verified
 offline. The new receipt and replay are under `fixtures/`. The prior live
 receipts, builder evidence and review history are intact. Live work stopped.
+
+## Repeatability and multi-generation checkpoint
+
+The repeat run `r_76d510eaaef64b84` at `b6086dc` passed 10/10 validation,
+evaluated seven and found four survivors in 5.499 s with 18 authorized calls.
+Its valid model-written rework order was accepted under the revised schema.
+The gated three-generation run `r_310856fa789b4f47` at `b498189` passed
+28/30 validation, with 18 duplicates, nine evaluated, and six survivors in
+11.778 s with 41 authorized calls. Thirteen duplicates link across
+generations. A two-parent child passed local validation but its judge
+truncated. A single-parent escalation reached tests and survived. Final
+verdict is CORD with the generation 2 incomplete diagnostic. Both receipts
+and replays are recorded. Live work stopped as authorized.

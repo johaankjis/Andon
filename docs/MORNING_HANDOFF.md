@@ -1,5 +1,107 @@
 # Andon morning handoff
 
+## Low-effort repeatability and three-generation validation
+
+Both authorized runs used Fireworks-only Nexus Auto, generation effort
+`low`, no retries, the revised rework schema, and the reviewed checkout
+executor. Judge and rework effort used provider defaults. The seed, task,
+10-way inference concurrency and generation budget matched the earlier
+low-effort trial. The second run added replay metadata for scheduled parents
+and duplicate lineage. The checkout bytes were unchanged.
+
+| Metric | Repeatability | Three generations |
+| --- | ---: | ---: |
+| Application commit | `b6086dc` | `b498189` |
+| Run | `r_76d510eaaef64b84` | `r_310856fa789b4f47` |
+| Attempts | 10 | 30 |
+| Passed schema, site and AST validation | 10/10 | 28/30 |
+| Distinct AST-valid patches sent to judge | 7 | 10 |
+| Duplicates | 3 | 18 |
+| Judged equivalent | 0 | 0 |
+| Killed / survived by real tests | 3 / 4 | 3 / 6 |
+| Generation median / max request latency | 1.740 s / 2.564 s | 1.486 s / 3.354 s |
+| Total inspection wall time | 5.499 s | 11.778 s |
+| Requests used / authorized | 18/21 | 41/61 |
+| Prompt / completion / reasoning tokens | 8,907 / 4,308 / 3,339 | 24,145 / 12,323 / 10,381 |
+| Verdict | CORD | CORD, incomplete at generation 2 |
+
+Reasoning tokens are included in completion tokens. Repeatability generation
+used 7,337 prompt tokens and 2,932 completion tokens, including 2,438
+reasoning tokens. Three-generation mutation generation used 21,814 prompt
+tokens and 9,395 completion tokens, including 8,057 reasoning tokens. All
+responses received HTTP 200. The repeat used
+`deepseek-v4p1-flash-1214-ultrafast` 16 times, `glm-5p3` once, and
+`glm-5p3-flash` once. All 41 three-generation requests used
+`deepseek-v4p1-flash-1214-ultrafast`. The receipts have per-call served
+models, finish reasons, HTTP status and token counts. No billing cost was
+returned.
+
+The revised rework schema returned one accepted model-written order in
+each run. The one-order inference limit supplied three local orders in
+the repeat and four in the three-generation run. The additional survivor
+in the latter shared a rework region and specialist with another survivor
+and was grouped by the existing rework deduplication.
+
+### Cross-generation evidence
+
+| Generation | Passed AST | Duplicate | Killed | Survived | Wall time |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 1 | 10 | 5 | 2 | 3 | 3.236 s |
+| 2 | 8 | 6 | 0 | 1 | 4.629 s |
+| 3 | 10 | 7 | 1 | 2 | 2.408 s |
+
+- Refund lines 37 and 39 attracted 3/10 targets in generation 1. Survivors
+  raised scent on both lines from the 0.05 floor to 2.05, and generation 2
+  targeted them in 8/10 jobs, including five fresh selections. The
+  generation 2 survivor at line 44 raised its scent to 1.025. This line
+  received 4/10 targets in generation 3, up from 1/10 in generation 2.
+- After generation 1, arithmetic and state had weights of 19.48% and
+  17.66%, and accounted for six generation 2 jobs including the three
+  parent-derived jobs. Null rose from 14.03% to 17.29% after its
+  generation 2 survivor. Generation 3 sampled two null jobs.
+- Generation 2 scheduled three two-parent jobs using live generation 1
+  survivors. Two generation calls truncated. The third produced a new
+  two-region AST-valid patch, `m_2_1`, but its equivalence response
+  truncated. No two-parent child reached tests. Generation 3 had one
+  eligible survivor and its single-parent escalation `m_3_0` survived
+  the covering tests. All three truncations occurred at the existing
+  1,024-token completion budget. The incomplete-inspection message
+  remained on the CORD receipt.
+- Six generation 2 duplicates matched generation 1 patches. All seven
+  generation 3 duplicates matched prior patches, four from generation 1
+  and three from generation 2. The replay records each match with
+  `duplicate_of`.
+
+The mock-tested crossovers still provide the reproducible backup for display.
+In the live evidence, label crossover as scheduled and AST-validated, and
+the test outcome as unavailable. The real single-parent escalation can be
+shown through its surviving test outcome. When explaining exact business
+behavior, use the patch and test verdict as evidence. One live rationale
+described the direction of the changed comparison incorrectly.
+
+### Submission tasks
+
+1. Use the repeatability replay to show schema reliability and the live
+   rework order. Use the multi-generation replay to show targeting,
+   lineage, and deduplication alongside its incomplete warning.
+2. Preserve the original successful builder trial and its zero-inference
+   reinspection receipt for the test-only rework demonstration.
+3. Capture or export the Nexus dashboard's account-side usage for the
+   submission if required. The repository receipts preserve endpoint
+   evidence and do not establish billed cost.
+4. Use the verified local mock recording as the backup for the complete
+   stop-to-ship story. Standard-versus-Ultra-fast comparison remains
+   unmeasured live. No larger swarm is authorized.
+
+```bash
+uv run --locked andon replay fixtures/events/live-nexus-low-repeat10.jsonl --speed 5
+uv run --locked andon replay fixtures/events/live-nexus-low-three-by-ten.jsonl --speed 5
+```
+
+[Repeatability receipt](../fixtures/receipts/r_76d510eaaef64b84.json)
+· [Three-generation receipt](../fixtures/receipts/r_310856fa789b4f47.json)
+· [Builder reinspection receipt](../fixtures/receipts/r_d4bf323bbb934fad.json)
+
 ## Low-effort Nexus Auto comparison
 
 Run `r_256dcd519c76447d` used application commit `a963d58` and changed only

@@ -32,7 +32,10 @@ verification and model mix are recorded in the morning handoff.
 
 Rework requests ask for exactly one string field, `order`, with an example.
 The response schema rejects extra fields. An invalid or unavailable response
-uses the deterministic order derived from the accepted mutation rationale.
+uses a deterministic order built from the validated edit, its original code and
+the covering tests. The request carries the same facts and omits the generator's
+rationale. When a simple guard changes between strict and inclusive, Andon derives
+the original result at equality from the syntax tree and puts it first in the order.
 
 ## Original attacker design
 

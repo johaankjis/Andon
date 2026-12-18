@@ -151,3 +151,18 @@ and parent IDs. Duplicate rejection events link to the first mutation with
 the same patched-source fingerprint. These additive fields make
 cross-generation selection and deduplication verifiable from a replay.
 Generation, hashing, validation and verdict behavior are preserved.
+
+## D20, 2026-12-18. Ground rework orders in the validated edit
+
+A recorded rationale described `>=` as allowing an over-refund when it rejects an
+exact refund. Rework requests and the deterministic fallback now use the original
+code, validated replacement and covering tests, and omit the rationale. Andon
+derives the original result at equality for single-comparison `if` guards that
+change between strict and inclusive. Other edits get no derived claim.
+
+## D21, 2026-12-18. Submission claims follow recorded evidence
+
+The entry is in the Indie track and the Nexus Auto category. The live builder and
+swarm were both served through Nexus Auto by the same open model, so D3's goal of
+different model families is not demonstrated. Public documents make no claim about
+cost or about speed against a standard deployment.

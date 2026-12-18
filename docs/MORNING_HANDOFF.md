@@ -108,7 +108,6 @@ covering-test outcomes were checked against those historical artifacts.
   generation and judge truncation.
 
 The findings remain open on the reviewed application checkpoint.
-<t3-thread://v2/214ef463-8ab8-4ced-aae2-db0dbf63011f/thread:delegated-task:command%3Amcp%3A57df8c6b-1e43-4586-803f-705c15fc4e7a%3Adelegate-task%3Ac3798df5-d5fc-4520-8fce-3c28832f2f90>
 
 ### Submission tasks
 
@@ -615,10 +614,8 @@ Confirm billed usage separately in the provider dashboard.
 
 - Rootless executor, Codex `gpt-6.2-sol`, worker commit
   `a3449f5bf3111df27bed790f652261bc60364de6`, integrated as `8159c1f`.
-  <t3-thread://v2/214ef463-8ab8-4ced-aae2-db0dbf63011f/thread:delegated-task:command%3Amcp%3Ab3fd77a3-d743-458b-8bed-be3113c74f08%3Adelegate-task%3Ae2adc102-d6c9-4ccf-b117-aa8442c28e01>
 - Mixed diff, Codex `gpt-6.1-terra`, worker commit
   `dd1b682b5d910abfe08fe23031a8786e38841d9a`, integrated as `3c4fad0`.
-  <t3-thread://v2/214ef463-8ab8-4ced-aae2-db0dbf63011f/thread:delegated-task:command%3Amcp%3Ab3fd77a3-d743-458b-8bed-be3113c74f08%3Adelegate-task%3A53dca8b7-71bd-4619-9d6b-9479fc23475b>
 - T3 rejected the additional Antigravity dashboard task after the preceding
   run settled. The manager ran frontend checks and replayed every saved log.
 - Independent review, Codex `gpt-6.1-sol`, clean branch
@@ -627,7 +624,6 @@ Confirm billed usage separately in the provider dashboard.
   rootless controls, snapshot checks, incomplete generations and scope
   handling, with no confirmed P0/P1 finding. A real rootless daemon and
   authorized Fireworks account remain necessary for runtime verification.
-  <t3-thread://v2/214ef463-8ab8-4ced-aae2-db0dbf63011f/thread:delegated-task:command%3Amcp%3Ab3fd77a3-d743-458b-8bed-be3113c74f08%3Adelegate-task%3A2fcb30c2-b912-4a1c-ad63-9bb82c0cfc42>
 
 ## Phase 1 reference
 
@@ -766,19 +762,15 @@ model-generated mutation execution remains outside the implemented scope.
 - Foundation `e071ac2d43385451847715396c45fbaeb6d9565c`.
 - Dashboard Antigravity `gemini-4-carbon`. Branch
   `t3/build-factory-floor-dashboard` at `708769b9a0affc86145c958118d92d866dfeb1c6`.
-  <t3-thread://v2/214ef463-8ab8-4ced-aae2-db0dbf63011f/thread:delegated-task:command%3Amcp%3A2c99bb6d-3f19-474e-8188-581a2c14743d%3Adelegate-task%3Ac78e45ff-880c-4047-aa7c-d14d5046f0b6>
 - Execution Codex `gpt-6.2-sol`. Branch `t3/implement-worker-interfaces-e071ac2`
   at `56951962e25820fbc04b36e69416f255dab68880`.
-  <t3-thread://v2/214ef463-8ab8-4ced-aae2-db0dbf63011f/thread:delegated-task:command%3Amcp%3A2c99bb6d-3f19-474e-8188-581a2c14743d%3Adelegate-task%3A44f73c91-8901-4a85-a079-51c6bbd9027a>
 
 - Checkout OpenCode `openrouter/recursive/flint-v1.1:free`. Branch
   `t3/checkout-cents-mutation-catalog` at `c2c8c0d289822690b8ea2f5f961f98c3a5e57758`.
-  <t3-thread://v2/214ef463-8ab8-4ced-aae2-db0dbf63011f/thread:delegated-task:command%3Amcp%3A2c99bb6d-3f19-474e-8188-581a2c14743d%3Adelegate-task%3Ae55cd774-632a-43ec-9212-52295ee305b8>
 - Local baseline tag `demo-base` at `f10765a35c5cf1a1399d4732911aaedc18d83680`.
 - Independent review requested on exact commit
   `6951aff7ec2b48fd2ed36306db18be9f8cdaaa30` in a Codex `gpt-6.1-terra` worktree
   on `t3/review-andon-commit`.
-  <t3-thread://v2/214ef463-8ab8-4ced-aae2-db0dbf63011f/thread:delegated-task:command%3Amcp%3Ab3fd77a3-d743-458b-8bed-be3113c74f08%3Adelegate-task%3Aa0ce7e30-da69-4d58-99a3-4bc48fc449b6>
   The reviewer reproduced the demo's ignored output environment setting and
   identified two static false-pass risks involving unmutated statements and
   deleted lines. All three were addressed in `008e14b`, with regression tests.
@@ -789,7 +781,6 @@ model-generated mutation execution remains outside the implemented scope.
   P0 or P1 release blocker in that review. One static limitation remains.
   A mixed replacement hunk with equal or greater new line count can hide
   individual deleted lines from the deletion report.
-  <t3-thread://v2/214ef463-8ab8-4ced-aae2-db0dbf63011f/thread:delegated-task:command%3Amcp%3Ab3fd77a3-d743-458b-8bed-be3113c74f08%3Adelegate-task%3Ae1468479-4631-40b0-a6c2-cb95a1d68bf1>
 
 ## Morning priorities
 

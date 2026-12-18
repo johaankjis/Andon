@@ -38,9 +38,9 @@ Their job to be done: "Let my agents ship without me reading every diff, and giv
 
 ## Why it fits this hackathon
 
-* **Nexus usage:** the product is built on the mixed fleet Nexus exists for. A frontier model builds through Nexus; hundreds of cheap open model calls inspect.
-* **Ultra-fast is load bearing:** multiple swarm generations inside one agent turn only works when each call returns almost instantly. The demo shows the same run with and without Ultra-fast.
-* **Customers could use it tomorrow (Startup track):** one install, works with the agent a team already uses, exit code based so it drops into any pipeline.
+* **Nexus usage:** Nexus Auto routes the swarm, the equivalence check, the rework writer and the Claude Code builder used in the live demo.
+* **Ultra-fast is load bearing:** multiple swarm generations inside one agent turn only works when each call returns almost instantly. A live comparison with a standard deployment has not been measured.
+* **Customers could use it tomorrow (Indie track, Nexus Auto category):** one install, works with the agent a team already uses, exit code based so it drops into any pipeline.
 
 ## Prior art and how we differ
 
@@ -56,7 +56,7 @@ Andon combines intent aware LLM mutants, swarm intelligence (stigmergy plus evol
 ## Pitch lines
 
 * "Software factories turned off the lights. Andon is the inspection that works in the dark."
-* Technical judges: "Frontier model builds, a swarm of Ultra-fast open models attacks. The swarm finds weak tests on its own through a shared scent board, and breeds the bugs that survive."
+* Technical judges: "A coding agent builds, a swarm of Ultra-fast open models attacks, and real tests decide. The swarm finds weak tests on its own through a shared scent board, and breeds the bugs that survive."
 * Business judges: "Your agents can ship without you reading every diff, with a receipt proving the tests would have caught a bad change."
 
 ## Success metrics shown in the demo

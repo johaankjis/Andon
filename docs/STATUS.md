@@ -22,7 +22,6 @@ inference transport, swarm coordination, gate orchestration, CLI, and demo integ
 
 - Manager integration branch: `andon/overnight` at `313c182` before this checkpoint.
 - Antigravity is running on `t3/build-factory-floor-dashboard` from `e071ac2`.
-  <t3-thread://v2/214ef463-8ab8-4ced-aae2-db0dbf63011f/thread:delegated-task:command%3Amcp%3A2c99bb6d-3f19-474e-8188-581a2c14743d%3Adelegate-task%3Ac78e45ff-880c-4047-aa7c-d14d5046f0b6>
 - T3 prepared the execution worktree on `t3/implement-worker-interfaces` at
   `313c182`, a descendant of the original foundation. The original worker
   instruction required exact `e071ac2`, so confirm its disposition before
@@ -44,7 +43,7 @@ passed. The browser transport awaits verification against generated backend even
 
 Codex execution worker moved its isolated checkout to the verified foundation
 commit on `t3/implement-worker-interfaces-e071ac2`. Focused verification is in
-progress. <t3-thread://v2/214ef463-8ab8-4ced-aae2-db0dbf63011f/thread:delegated-task:command%3Amcp%3A2c99bb6d-3f19-474e-8188-581a2c14743d%3Adelegate-task%3A44f73c91-8901-4a85-a079-51c6bbd9027a>
+progress.
 T3 also created `t3/checkout-cents-mutation-catalog` for the OpenCode demo.
 
 Next: integrate execution and demo commits, review the runnable checkout snapshots,
@@ -64,7 +63,6 @@ runtime events remain to be added. No live Fireworks requests have run.
 ### Demo worker checkpoint
 
 OpenCode `openrouter/recursive/flint-v1.1:free` is still running.
-<t3-thread://v2/214ef463-8ab8-4ced-aae2-db0dbf63011f/thread:delegated-task:command%3Amcp%3A2c99bb6d-3f19-474e-8188-581a2c14743d%3Adelegate-task%3Ae55cd774-632a-43ec-9212-52295ee305b8>
 The manager verified replay through the actual local HTTP server, history and SSE
 using the bundled dashboard fixtures. The handoff is drafted. Next action is to
 integrate the checkout commit and run the real mock scenario.
@@ -120,7 +118,6 @@ executor yields an unverified receipt before model traffic.
 
 - Rootless sandbox worker, Codex `gpt-6.2-sol`, branch
   `t3/rootless-sandbox-executor`, started at `4a72848`.
-  <t3-thread://v2/214ef463-8ab8-4ced-aae2-db0dbf63011f/thread:delegated-task:command%3Amcp%3Ab3fd77a3-d743-458b-8bed-be3113c74f08%3Adelegate-task%3Ae2adc102-d6c9-4ccf-b117-aa8442c28e01>
 - Mixed diff worker, Codex `gpt-6.1-terra`, branch
   `t3/fix-mixed-hunk-deletions`, started at `4a72848`.
 - Antigravity dashboard QA was requested in a separate read-only checkout.
@@ -197,7 +194,6 @@ and was killed by the actual covering checkout test. The working checkout
 was preserved. The mock stop, rework and comparison run still completed.
 Actual Fireworks deployment and inference behavior remain pending authorization.
 
-<t3-thread://v2/214ef463-8ab8-4ced-aae2-db0dbf63011f/thread:delegated-task:command%3Amcp%3A31cf2352-4919-48f7-9ea4-b4897b257cc7%3Adelegate-task%3A4ae19686-1548-49ac-8e3a-45bd1f2bbaf9>
 
 ## Nexus Auto activation
 
@@ -318,4 +314,3 @@ replayed successfully. Independent review completed at evidence checkpoint
 offline tests and Ruff, and validated all 17 recorded distinct patches.
 The open findings cover patch-grounded rework and dashboard display of raw
 lineage and rejection details. Application files still match the review.
-<t3-thread://v2/214ef463-8ab8-4ced-aae2-db0dbf63011f/thread:delegated-task:command%3Amcp%3A57df8c6b-1e43-4586-803f-705c15fc4e7a%3Adelegate-task%3Ac3798df5-d5fc-4520-8fce-3c28832f2f90>

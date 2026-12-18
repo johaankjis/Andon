@@ -11,14 +11,14 @@ andon/
   diff.py             parse `git diff` into changed hunks per file
   coverage_map.py     map changed lines to covering tests (pytest-cov contexts)
   sandbox.py          isolated workspace copies, apply mutant, run selected tests
+  models.py           shared pydantic schemas: Mutant, Metrics, InspectionResult
   swarm/
-    models.py         Mutant, Attack, Generation, ScentBoard pydantic models
-    attacker.py       one attacker call -> candidate mutant
-    judge.py          validity checks + equivalent mutant filter
+    engine.py         mock generation loop, live dispatch, rework grouping
+    live.py           live generation, judging, breeding and rework orders
+    edits.py          numbered sites, edit rendering, AST validation
+    catalog.py        reviewed mutations for mock runs
     scent.py          pheromone board over changed lines
     specialists.py    attack style population weights
-    breeder.py        crossover and escalation of survivors
-    engine.py         generation loop that ties it together
   gate.py             andon cord: verdict, rework orders, escalation
   receipt.py          markdown + JSON receipt
   server.py           FastAPI: SSE stream, run history, metrics
@@ -39,12 +39,13 @@ andon run / andon gate
   ├─ engine.py
   │    for gen in 1..G:
   │       pick lines by scent, styles by specialist weights
-  │       attacker.py  xN in parallel  ──▶ Fireworks (Ultra-fast)
-  │       judge.py     drop invalid + equivalent  ──▶ Fireworks
+  │       live.py      N proposals in parallel  ──▶ Fireworks
+  │       edits.py     validate the AST; live.py drops duplicates
+  │       live.py      equivalence check  ──▶ Fireworks
   │       sandbox.py   apply + run covering tests, in parallel
   │       scent.py     deposit on survivors, evaporate
   │       specialists.py  reweight styles
-  │       breeder.py   seed next gen from survivors
+  │       live.py      seed next gen from survivors
   ├─ gate.py           verdict: PASS | CORD (survivors) | ESCALATE
   └─ receipt.py        .andon/receipts/<run_id>.{md,json}
 every step emits events -> .andon/events/<run_id>.jsonl -> SSE -> dashboard

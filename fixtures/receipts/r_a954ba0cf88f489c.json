@@ -1,0 +1,45 @@
+{
+  "run_id": "r_a954ba0cf88f489c",
+  "verdict": "unverified",
+  "inference_mode": "live",
+  "metrics": {
+    "attacks": 1,
+    "valid": 0,
+    "killed": 0,
+    "survived": 0,
+    "rejected": 1,
+    "wall_ms": 1797.6213160145562,
+    "model_calls": 1,
+    "served_models": {
+      "deepseek-v4p1-flash-1214-ultrafast": 1
+    },
+    "prompt_tokens": 247,
+    "completion_tokens": 300,
+    "cost_usd": null,
+    "open_model_share": null,
+    "phase_ms": {
+      "model_requests": 1251.3822960027028,
+      "diff": 7.575023017125204,
+      "event_emission": 3.062527015572414,
+      "coverage": 449.4276200130116,
+      "baseline_sandbox_initialization": 2.0718330051749945,
+      "baseline_test_process_startup": 0.3998139873147011,
+      "baseline_pytest_execution": 436.95878601283766,
+      "coverage_context_lookup": 7.542148989159614,
+      "generation_orchestration": 1339.132996974513
+    },
+    "max_concurrency": 1
+  },
+  "orders": [],
+  "survivors": [],
+  "uncovered": [],
+  "unmutated": [
+    "checkout/refunds.py:37"
+  ],
+  "deleted": [],
+  "replacements": [
+    "checkout/refunds.py:37-37"
+  ],
+  "message": "Incomplete live inspection (generation 1: 1 failed, 0 evaluated).",
+  "round": 0
+}

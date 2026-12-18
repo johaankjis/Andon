@@ -1,36 +1,56 @@
 # Demo
 
-## Demo target: `demo/checkout`
+The main story is one live bug, from stop to fix. The three-generation run then
+shows how the swarm behaves. Both are replays of recorded live runs, so the demo
+needs no account and spends nothing.
 
-A small, realistic Python payments service. Keep the whole suite under 2 seconds.
+## Setup
 
-* `checkout/orders.py`: `Order` with line items, totals in integer cents
-* `checkout/discounts.py`: percentage and fixed discounts
-* `checkout/refunds.py`: full and partial refunds, tracks amount already refunded
-* `tests/`: about 15 tests that are green and look reasonable but are weak in specific places:
-  * no test that a discount cannot push the total below zero
-  * no test refunding exactly the remaining amount, or one cent over
-  * a test that calls `partial_refund` but only asserts it does not raise
+```bash
+uv sync --locked && npm --prefix dashboard ci
+export ANDON_DATA_DIR=$(mktemp -d)
+uv run andon serve                                    # terminal 1
+npm --prefix dashboard run dev -- --host 127.0.0.1    # terminal 2
+```
 
-Commit history for the demo: a base commit with the service, then the demo task is performed live: "Add partial refunds with a cap at the remaining refundable amount."
+Open <http://127.0.0.1:5173> at 1920 by 1080. In terminal 3, set `ANDON_DATA_DIR`
+to the same directory as terminal 1, then run each replay when the script calls
+for it:
 
-## Two minute script
+```bash
+uv run andon replay fixtures/events/live-nexus-single-mutation.jsonl
+uv run andon replay fixtures/events/live-builder-reinspection.jsonl
+uv run andon replay fixtures/events/live-nexus-low-three-by-ten.jsonl
+```
+
+## Two-minute script
 
 | Time | On screen | Say |
-|---|---|---|
-| 0:00 | Factory floor, empty line | "Agents now ship code nobody reads. In healthcare payments, an unread refund bug is real money. A green suite does not prove the tests would catch it." |
-| 0:15 | Ticket enters intake, Claude Code via Nexus builds partial refunds | "Our builder is Claude through Nexus. It says done, tests green." |
-| 0:30 | Inspection: swarm dots, heat building on refund lines | "Andon releases a swarm of Ultra-fast open models. They share a scent board, so they pile onto the lines the tests do not protect." |
-| 0:50 | Cord pulls, line goes red, rework orders appear | "Three bugs got through. The line stops and the builder gets rework orders, not a patch." |
-| 1:05 | Claude writes the missing tests, re-inspection, ticket ships, receipt | "Builder closes the gaps, the swarm comes back, everything is caught. Receipt: attacks, seconds, cents." |
-| 1:25 | Side by side: same run without Ultra-fast | "Without Ultra-fast this takes about a minute. With it, it fits inside the agent's turn." |
-| 1:40 | Nexus dashboard screenshot, architecture slide | "Frontier model builds, open swarm inspects. Two different systems, so no shared blind spots." |
-| 1:55 | Logo + line | "Software factories turned off the lights. Andon is the inspection that works in the dark." |
+| --- | --- | --- |
+| 0:00 | Empty factory floor | "Coding agents ship changes faster than anyone can read them. A green test suite only tells you the tests passed. It doesn't tell you they would catch a mistake." |
+| 0:15 | Start the single-mutation replay | "This is a recorded live run. The change caps refunds at the remaining balance, and its tests are green. Andon asks Fireworks, through Nexus Auto, for one plausible bug." |
+| 0:30 | Line 37 lights up and the cord pulls | "It changed 'greater than' to 'greater than or equal'. Now a customer can't refund their exact balance. Every test still passed, so Andon stops the line. That took 3.7 seconds and three model requests." |
+| 0:45 | Rework order | "The builder gets an order describing the missing test." |
+| 0:55 | `fixtures/receipts/builder-trial-summary.json`, then the reinspection replay | "Claude Code, running on Nexus Auto, adds the prepared regression tests in under two seconds. Andon runs the same bug again. This time it's caught, with no model calls, and the change ships." |
+| 1:15 | Three-generation replay | "With a full swarm, survivors leave a scent on weak lines. In the second generation, eight of ten attacks targeted the two lines where bugs had survived." |
+| 1:35 | Ancestry panel | "Survivors become parents. This one's child also survived. These three combined two parents, but the model ran out of output before they reached the tests, and Andon says so." |
+| 1:50 | Nexus usage screenshot | "Models propose the bugs. Real tests decide. Andon is the inspection station for software factories." |
 
-## Video checklist
+## Keep it accurate
 
-* Record at 1080p, terminal font 16 px or larger
-* Pre-warm the coverage cache before recording
-* Record a full backup run and keep `fixtures/events/demo_run.jsonl` from it for replay if anything fails live
-* Nexus dashboard screenshot taken after the bulk of the build week
-* Every teammate appears or narrates a section
+- Say "recorded live run" for these replays. Say "mock" for `mock_demo.py`.
+- The builder copied a prepared test file. Do not say it wrote the tests.
+- Do not claim a speedup over standard inference, a cost, or a live crossover that
+  reached the tests. None was measured.
+
+## Backup
+
+`uv run python scripts/mock_demo.py --serve` runs the complete stop, rework and ship
+story with mock inference and real pytest runs.
+
+## Recording checklist
+
+- Record at 1080p with terminal text at 16 px or larger.
+- Keep the "Recorded replay" label visible.
+- Hide email addresses, account names and keys, including in browser tabs.
+- Save a second full take.

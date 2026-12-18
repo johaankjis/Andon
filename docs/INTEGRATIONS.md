@@ -62,7 +62,7 @@ From the same unprivileged Linux account that runs Andon, identify the local
 rootless Docker socket. Rootless Docker must report cgroup v2 support for CPU,
 memory, swap, and PID limits. The CLI must be available in `/usr/bin` or `/bin`.
 Provision Docker and cgroup delegation using your host's supported setup. These
-steps are a host administrator task on ZimaOS.
+steps are a host administrator task.
 
 The following example assumes the conventional local rootless socket. Run the
 image build only after you have authorized network access for provisioning.

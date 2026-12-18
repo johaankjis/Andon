@@ -126,3 +126,12 @@ category. Inference telemetry correlates generation, judge and rework calls with
 the attempt ID and retains Pydantic error types and known schema paths. Raw
 rejected output, arbitrary field names, provider error bodies and credentials
 are excluded from these diagnostics. Verdict rules and AST checks are preserved.
+
+## D17, 2026-12-18. Distinguish requested reasoning effort from observed usage
+
+Receipts record the requested effort per call when configured. An HTTP
+400 or 422 that identifies the reasoning parameter is reported as a
+reasoning-effort rejection. The client does not resend without the option.
+Generation can opt into low effort independently of equivalence judging,
+which defaults to the provider's setting and can explicitly request medium
+or high where supported. Requested effort is not evidence of a token cap.

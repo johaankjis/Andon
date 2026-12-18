@@ -55,7 +55,8 @@ async def test_live_generation_and_crossover_from_mocked_fireworks(tmp_path, mon
         generations=2,
         breed_share=0.5,
         live_rework_request_limit=1,
-        fireworks_generation_reasoning_effort="none",
+        fireworks_generation_reasoning_effort="low",
+        fireworks_judge_reasoning_effort="high",
         fireworks_api_key="test",
         fireworks_swarm_model="fixture-sw",
         fireworks_judge_model="fixture-j",
@@ -71,12 +72,14 @@ async def test_live_generation_and_crossover_from_mocked_fireworks(tmp_path, mon
         prompt = payload["messages"][0]["content"]
         calls.append(prompt)
         if "equivalent (boolean)" in prompt:
+            assert payload["reasoning_effort"] == "high"
             result = {"equivalent": False, "reason": "Different output"}
         elif "plain-language" in prompt:
+            assert "reasoning_effort" not in payload
             result = {"order": "Check the different order threshold with a regression test."}
         else:
             assert payload["response_format"]["type"] == "json_schema"
-            assert payload["reasoning_effort"] == "none"
+            assert payload["reasoning_effort"] == "low"
             context = json.loads(prompt.split("Input:\n", 1)[1])
             sites = {entry["token"]: entry["site"] for entry in context["sites"]}
             if context["parents"]:

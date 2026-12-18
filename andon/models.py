@@ -104,6 +104,7 @@ class InferenceRequest(BaseModel):
     finish_reason: str | None = None
     prompt_tokens: int | None = None
     completion_tokens: int | None = None
+    requested_reasoning_effort: str | None = None
     reasoning_tokens: int | None = None
 
 

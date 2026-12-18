@@ -43,6 +43,10 @@ class Settings(BaseSettings):
         None,
         alias="FIREWORKS_GENERATION_REASONING_EFFORT",
     )
+    fireworks_judge_reasoning_effort: Literal["medium", "high"] | None = Field(
+        None,
+        alias="FIREWORKS_JUDGE_REASONING_EFFORT",
+    )
     fireworks_request_limit: int | None = Field(None, gt=0, alias="FIREWORKS_REQUEST_LIMIT")
     live_rework_request_limit: int | None = Field(
         None, ge=0, alias="ANDON_LIVE_REWORK_REQUEST_LIMIT"

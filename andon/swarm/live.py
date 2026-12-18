@@ -357,6 +357,7 @@ async def inspect_live(
                         ),
                         Equivalence,
                         max_tokens=120,
+                        reasoning_effort=settings.fireworks_judge_reasoning_effort,
                         mutation_id=ident,
                     )
                     if judgment.equivalent:

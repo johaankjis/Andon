@@ -111,16 +111,18 @@ async def test_nexus_smoke_can_disable_automatic_retries():
 
 
 @pytest.mark.asyncio
-async def test_nexus_auto_preserves_usage_when_reasoning_exhausts_output_budget():
+@pytest.mark.parametrize("content", [None, '{"key":"fixture"}'])
+async def test_nexus_auto_preserves_usage_when_reasoning_exhausts_output_budget(content):
     def route(request):
         payload = json.loads(request.content)
         assert payload["max_tokens"] == 1024
+        assert payload["reasoning_effort"] == "low"
         assert payload["response_format"] == {"type": "json_object"}
         return httpx.Response(
             200,
             json={
                 "model": "fixture-reasoning-model",
-                "choices": [{"finish_reason": "length", "message": {"content": None}}],
+                "choices": [{"finish_reason": "length", "message": {"content": content}}],
                 "usage": {
                     "prompt_tokens": 12,
                     "completion_tokens": 1024,
@@ -132,11 +134,15 @@ async def test_nexus_auto_preserves_usage_when_reasoning_exhausts_output_budget(
     settings = Settings(fireworks_api_key="fixture", fireworks_max_retries=0)
     async with Fireworks(settings, transport=httpx.MockTransport(route)) as client:
         with pytest.raises(InferenceError, match="output token budget"):
-            await client.complete("auto", "test", ResponseBody, max_tokens=300)
+            await client.complete(
+                "auto", "test", ResponseBody, max_tokens=300, reasoning_effort="low"
+            )
         assert client.metrics.served_models == {"fixture-reasoning-model": 1}
         assert client.metrics.completion_tokens == 1024
         request = client.metrics.inference_requests[0]
         assert request.finish_reason == "length"
+        assert request.failure_category == "truncated"
+        assert request.requested_reasoning_effort == "low"
         assert request.reasoning_tokens == 1024
         assert request.served_model == "fixture-reasoning-model"
         assert request.http_status == 200
@@ -245,3 +251,40 @@ async def test_schema_diagnostics_keep_known_paths_and_omit_rejected_values():
         assert {"code": "extra_forbidden", "path": "edits.0.<unknown>"} in call.validation_errors
         assert "sensitive-value" not in call.model_dump_json()
         assert "secret-field" not in call.model_dump_json()
+
+
+@pytest.mark.parametrize(
+    ("status", "error", "category"),
+    [
+        (
+            400,
+            {"param": "reasoning_effort", "message": "private fixture"},
+            "reasoning_effort_rejected",
+        ),
+        (
+            422,
+            {"message": "Unsupported reasoning effort: private fixture"},
+            "reasoning_effort_rejected",
+        ),
+        (400, {"message": "Unsupported response_format: private fixture"}, "http_status"),
+    ],
+)
+async def test_nexus_does_not_drop_rejected_effort_or_record_provider_error(
+    status, error, category
+):
+    def route(request):
+        assert json.loads(request.content)["reasoning_effort"] == "low"
+        return httpx.Response(status, json={"error": error})
+
+    async with Fireworks(
+        Settings(fireworks_api_key="fixture"), transport=httpx.MockTransport(route)
+    ) as client:
+        with pytest.raises(InferenceError, match=f"HTTP {status}") as failure:
+            await client.complete("auto", "fixture", ResponseBody, reasoning_effort="low")
+        assert "private fixture" not in str(failure.value)
+        assert failure.value.category == category
+        assert client.metrics.model_calls == 1
+        request = client.metrics.inference_requests[0]
+        assert request.failure_category == category
+        assert request.requested_reasoning_effort == "low"
+        assert "private fixture" not in request.model_dump_json()

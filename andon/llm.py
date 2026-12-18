@@ -13,6 +13,24 @@ from andon.models import InferenceRequest, Metrics
 Response = TypeVar("Response", bound=BaseModel)
 
 
+def _rejects_reasoning_effort(response: httpx.Response) -> bool:
+    if response.status_code not in (400, 422) or len(response.content) > 16_384:
+        return False
+    try:
+        body = response.json()
+    except ValueError:
+        return False
+    error = body.get("error", body) if isinstance(body, dict) else None
+    if not isinstance(error, dict):
+        return False
+    if error.get("param") == "reasoning_effort":
+        return True
+    message = error.get("message")
+    return isinstance(message, str) and bool(
+        re.search(r"\breasoning[_ -]effort\b", message, re.IGNORECASE)
+    )
+
+
 class InferenceError(RuntimeError):
     """Inference failed or returned an invalid response."""
 
@@ -105,6 +123,7 @@ class Fireworks:
                         request = InferenceRequest(
                             response_schema=response.__name__,
                             mutation_id=mutation_id,
+                            requested_reasoning_effort=reasoning_effort,
                             started_ms=(started - self._started_at) * 1000,
                         )
                         self.metrics.inference_requests.append(request)
@@ -208,6 +227,9 @@ class Fireworks:
             if isinstance(exc, httpx.HTTPStatusError):
                 category = "http_status"
                 message = f"Fireworks request returned HTTP {exc.response.status_code}"
+                if reasoning_effort is not None and _rejects_reasoning_effort(exc.response):
+                    category = "reasoning_effort_rejected"
+                    message += " for the configured reasoning_effort"
             elif isinstance(exc, (TimeoutError, httpx.TimeoutException)):
                 category = "request_timeout"
                 message = "Fireworks request timed out"
